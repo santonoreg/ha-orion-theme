@@ -1,0 +1,102 @@
+# Orion — a dark "control room" theme for Home Assistant.
+# Deep navy gradient, glass cards with a cyan glow, amber highlight.
+# Install: HACS -> Custom repositories -> this repo (category: Theme),
+# then Profile -> Theme -> Orion (or set `theme: Orion` on one dashboard view).
+
+Orion:
+  # ---- palette ---------------------------------------------------------
+  orion-cyan: "#4fd1d1"
+  orion-amber: "#f0a030"
+  orion-green: "#3ddc97"
+  orion-red: "#ff5c6c"
+  orion-blue: "#4f9dff"
+  orion-ink: "#e8f1fb"
+  orion-ink-dim: "#8fa6c1"
+  orion-bg-1: "#07111f"
+  orion-bg-2: "#0b1d36"
+  orion-card-1: "rgba(16, 42, 72, 0.82)"
+  orion-card-2: "rgba(8, 22, 42, 0.90)"
+  orion-edge: "rgba(79, 209, 209, 0.28)"
+
+  # ---- core Home Assistant colours ------------------------------------
+  primary-color: "#4fd1d1"
+  dark-primary-color: "#2aa5a5"
+  light-primary-color: "#8fe6e6"
+  accent-color: "#f0a030"
+  text-primary-color: "#06101c"
+
+  primary-background-color: "#07111f"
+  secondary-background-color: "#0b1d36"
+  lovelace-background: "linear-gradient(160deg, #07111f 0%, #0b1d36 55%, #0a1628 100%) fixed"
+  card-background-color: "#0c2038"
+  primary-text-color: "#e8f1fb"
+  secondary-text-color: "#8fa6c1"
+  disabled-text-color: "#52667f"
+  divider-color: "rgba(79, 209, 209, 0.14)"
+  outline-color: "rgba(79, 209, 209, 0.28)"
+  disabled-color: "#3a4b61"
+
+  # ---- cards: glass, thin cyan edge, soft glow -------------------------
+  ha-card-background: "linear-gradient(145deg, rgba(16, 42, 72, 0.82), rgba(8, 22, 42, 0.90))"
+  ha-card-border-radius: "18px"
+  ha-card-border-width: "1px"
+  ha-card-border-color: "rgba(79, 209, 209, 0.28)"
+  ha-card-box-shadow: "0 8px 28px rgba(0, 0, 0, 0.45), 0 0 18px rgba(79, 209, 209, 0.10)"
+  ha-card-backdrop-filter: "blur(10px)"
+  ha-card-header-color: "#e8f1fb"
+  ha-card-header-font-size: "15px"
+
+  # ---- header, sidebar -------------------------------------------------
+  app-header-background-color: "rgba(7, 17, 31, 0.85)"
+  app-header-text-color: "#e8f1fb"
+  sidebar-background-color: "#0a1730"
+  sidebar-text-color: "#8fa6c1"
+  sidebar-icon-color: "#8fa6c1"
+  sidebar-selected-background-color: "rgba(79, 209, 209, 0.14)"
+  sidebar-selected-text-color: "#4fd1d1"
+  sidebar-selected-icon-color: "#4fd1d1"
+
+  # ---- state colours: on = cyan, heat = amber --------------------------
+  state-icon-color: "#8fa6c1"
+  state-icon-active-color: "#4fd1d1"
+  state-icon-unavailable-color: "#52667f"
+  state-active-color: "#4fd1d1"
+  state-light-active-color: "#f0a030"
+  state-climate-heat-color: "#f0a030"
+  state-climate-cool-color: "#4f9dff"
+  state-lock-locked-color: "#3ddc97"
+  state-lock-unlocked-color: "#f0a030"
+  state-alarm_control_panel-armed_away-color: "#ff5c6c"
+  state-binary_sensor-problem-active-color: "#ff5c6c"
+
+  success-color: "#3ddc97"
+  warning-color: "#f0a030"
+  error-color: "#ff5c6c"
+  info-color: "#4f9dff"
+
+  # ---- controls --------------------------------------------------------
+  switch-checked-color: "#4fd1d1"
+  switch-checked-button-color: "#4fd1d1"
+  switch-checked-track-color: "rgba(79, 209, 209, 0.45)"
+  switch-unchecked-button-color: "#8fa6c1"
+  switch-unchecked-track-color: "rgba(143, 166, 193, 0.35)"
+  slider-color: "#4fd1d1"
+  slider-bar-color: "rgba(79, 209, 209, 0.25)"
+  mdc-theme-primary: "#4fd1d1"
+  mdc-theme-secondary: "#f0a030"
+  paper-item-icon-color: "#8fa6c1"
+  paper-item-icon-active-color: "#4fd1d1"
+  table-row-background-color: "transparent"
+  table-row-alternative-background-color: "rgba(79, 209, 209, 0.05)"
+  code-editor-background-color: "#0a1730"
+  mdc-text-field-fill-color: "rgba(16, 42, 72, 0.6)"
+
+  # ---- charts (history / statistics / energy) --------------------------
+  energy-grid-consumption-color: "#4f9dff"
+  energy-grid-return-color: "#3ddc97"
+  energy-solar-color: "#f0a030"
+  energy-battery-in-color: "#3ddc97"
+  energy-battery-out-color: "#b58cff"
+  energy-gas-color: "#ff7a45"
+  energy-water-color: "#4fd1d1"
+  energy-non-fossil-color: "#3ddc97"

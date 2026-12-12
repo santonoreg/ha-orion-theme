@@ -1,0 +1,97 @@
+# Orion cockpit — demo dashboard (native cards only, styled by the Orion theme).
+# Create a new dashboard in HA (Settings -> Dashboards -> Add), open it,
+# three dots -> Edit -> three dots -> Raw configuration editor, paste this file.
+# Entity ids are Spyros' Bambu Lab P2S; replace with your own.
+title: Orion cockpit
+views:
+  - title: Cockpit
+    path: cockpit
+    type: sections
+    theme: Orion
+    max_columns: 3
+    sections:
+      - type: grid
+        column_span: 1
+        cards:
+          - type: heading
+            heading: 3D PRINTER P2S
+            icon: mdi:printer-3d
+          - type: gauge
+            entity: sensor.kathistiko_upogeiou_p2s_22e8bj590801816_print_progress
+            name: Πρόοδος
+            min: 0
+            max: 100
+            needle: false
+            severity:
+              green: 0
+          - type: tile
+            entity: sensor.kathistiko_upogeiou_p2s_22e8bj590801816_print_status
+            name: Κατάσταση
+            icon: mdi:printer-3d-nozzle
+          - type: tile
+            entity: sensor.kathistiko_upogeiou_p2s_22e8bj590801816_remaining_time
+            name: Απομένει
+          - type: tile
+            entity: sensor.kathistiko_upogeiou_p2s_22e8bj590801816_current_stage
+            name: Στάδιο
+      - type: grid
+        column_span: 1
+        cards:
+          - type: heading
+            heading: ΘΕΡΜΟΚΡΑΣΙΕΣ
+            icon: mdi:thermometer
+          - type: gauge
+            entity: sensor.kathistiko_upogeiou_p2s_22e8bj590801816_nozzle_temperature
+            name: Ακροφύσιο
+            min: 0
+            max: 300
+            severity:
+              green: 0
+              yellow: 200
+              red: 270
+          - type: gauge
+            entity: sensor.kathistiko_upogeiou_p2s_22e8bj590801816_bed_temperature
+            name: Βάση
+            min: 0
+            max: 120
+            severity:
+              green: 0
+              yellow: 80
+              red: 110
+          - type: gauge
+            entity: sensor.kathistiko_upogeiou_p2s_22e8bj590801816_chamber_temperature
+            name: Θάλαμος
+            min: 0
+            max: 60
+            severity:
+              green: 0
+              yellow: 40
+              red: 55
+      - type: grid
+        column_span: 1
+        cards:
+          - type: heading
+            heading: AMS & ΣΥΣΤΗΜΑ
+            icon: mdi:printer-3d-nozzle-alert
+          - type: tile
+            entity: sensor.kathistiko_upogeiou_p2s_22e8bj590801816_ams_1_humidity
+            name: Υγρασία AMS
+          - type: tile
+            entity: light.kathistiko_upogeiou_p2s_22e8bj590801816_chamber_light
+            name: Φως θαλάμου
+            features:
+              - type: light-brightness
+          - type: tile
+            entity: binary_sensor.kathistiko_upogeiou_p2s_22e8bj590801816_hms_errors
+            name: Σφάλματα HMS
+            color: red
+      - type: grid
+        column_span: 3
+        cards:
+          - type: history-graph
+            title: ΘΕΡΜΟΚΡΑΣΙΕΣ // 6 ΩΡΕΣ
+            hours_to_show: 6
+            entities:
+              - entity: sensor.kathistiko_upogeiou_p2s_22e8bj590801816_nozzle_temperature
+              - entity: sensor.kathistiko_upogeiou_p2s_22e8bj590801816_bed_temperature
+              - entity: sensor.kathistiko_upogeiou_p2s_22e8bj590801816_chamber_temperature
