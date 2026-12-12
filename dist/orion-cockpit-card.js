@@ -1,0 +1,408 @@
+/* Orion cockpit card — a "control room" home dashboard in one card.
+ * Plain web component, no dependencies. Use it in a `panel` view:
+ *   type: custom:orion-cockpit-card
+ * See examples/orion-cockpit-card.yaml for the options.
+ */
+const C = { cyan: '#5fe3e3', teal: '#3ddcae', amber: '#f5b335', blue: '#4cc2ff', violet: '#c49bff', green: '#8ef0a0', red: '#ff6b7a' };
+const WEATHER = {
+  'clear-night': ['mdi:weather-night', 'Αίθριος'], cloudy: ['mdi:weather-cloudy', 'Συννεφιά'], fog: ['mdi:weather-fog', 'Ομίχλη'],
+  hail: ['mdi:weather-hail', 'Χαλάζι'], lightning: ['mdi:weather-lightning', 'Αστραπές'], 'lightning-rainy': ['mdi:weather-lightning-rainy', 'Καταιγίδα'],
+  partlycloudy: ['mdi:weather-partly-cloudy', 'Λίγα σύννεφα'], pouring: ['mdi:weather-pouring', 'Δυνατή βροχή'], rainy: ['mdi:weather-rainy', 'Βροχή'],
+  snowy: ['mdi:weather-snowy', 'Χιόνι'], 'snowy-rainy': ['mdi:weather-snowy-rainy', 'Χιονόνερο'], sunny: ['mdi:weather-sunny', 'Ηλιοφάνεια'],
+  windy: ['mdi:weather-windy', 'Άνεμος'], 'windy-variant': ['mdi:weather-windy-variant', 'Άνεμος'], exceptional: ['mdi:alert', 'Έκτακτο'],
+};
+const STATES = {
+  on: 'Ενεργό', off: 'Σβηστό', home: 'Σπίτι', not_home: 'Εκτός', unavailable: 'Μη διαθέσιμο', unknown: 'Άγνωστο',
+  ready: 'Έτοιμο', running: 'Σε λειτουργία', idle: 'Αναμονή', printing: 'Εκτυπώνει', pause: 'Παύση', paused: 'Παύση',
+  finish: 'Ολοκληρώθηκε', failed: 'Απέτυχε', prepare: 'Προετοιμασία', offline: 'Εκτός σύνδεσης',
+};
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const icon = (name, color, size = 24) => `<ha-icon icon="${esc(name)}" style="--mdc-icon-size:${size}px;color:${color}"></ha-icon>`;
+const bad = (s) => !s || s.state === 'unavailable' || s.state === 'unknown';
+
+class OrionCockpitCard extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: 'open' });
+    this._hours = null;
+    this.shadowRoot.addEventListener('click', (e) => this._click(e));
+    this.shadowRoot.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this._click(e); }
+    });
+  }
+
+  setConfig(config) {
+    if (!config) throw new Error('orion-cockpit-card: missing configuration');
+    this._config = { persons: [], stats: [], tabs: [], devices: [], energy: {}, flow: {}, printer: {}, power: {}, ...config };
+    this._sig = null;
+  }
+
+  getCardSize() { return 16; }
+
+  set hass(hass) {
+    this._hass = hass;
+    const sig = this._watched().map((id) => { const s = hass.states[id]; return s ? `${s.state}|${s.last_updated}` : '-'; }).join(';');
+    if (sig !== this._sig) { this._sig = sig; this._render(); }
+    if (!this._hoursAt || Date.now() - this._hoursAt > 300000) this._loadHours();
+  }
+
+  connectedCallback() {
+    this._timer = setInterval(() => {
+      const el = this.shadowRoot.querySelector('.when');
+      if (el) el.innerHTML = this._when();
+    }, 15000);
+  }
+
+  disconnectedCallback() { clearInterval(this._timer); }
+
+  _watched() {
+    const ids = new Set();
+    const walk = (v) => {
+      if (typeof v === 'string') { if (/^[a-z_]+\.[a-z0-9_]+$/.test(v)) ids.add(v); }
+      else if (v && typeof v === 'object') Object.values(v).forEach(walk);
+    };
+    walk(this._config);
+    return [...ids];
+  }
+
+  /* ---------- helpers ---------- */
+  _s(id) { return id ? this._hass.states[id] : undefined; }
+
+  _num(id) {
+    const s = this._s(id);
+    const n = s ? parseFloat(s.state) : NaN;
+    return Number.isFinite(n) ? n : null;
+  }
+
+  _fmt(n, digits = 0) {
+    return n === null ? '—' : n.toLocaleString('el-GR', { maximumFractionDigits: digits, minimumFractionDigits: 0 });
+  }
+
+  _val(id, digits = 1) {
+    const s = this._s(id);
+    if (bad(s)) return '—';
+    const n = parseFloat(s.state);
+    const unit = s.attributes.unit_of_measurement || '';
+    return Number.isFinite(n) ? `${this._fmt(n, digits)}${unit ? ' ' + unit : ''}` : this._text(id);
+  }
+
+  _text(id) {
+    const s = this._s(id);
+    if (!s) return 'Δεν βρέθηκε';
+    return STATES[String(s.state).toLowerCase()] || s.state;
+  }
+
+  _name(id, fallback) { return fallback || this._s(id)?.attributes.friendly_name || id; }
+
+  _when() {
+    const now = new Date();
+    const day = now.toLocaleDateString('el-GR', { weekday: 'long', day: 'numeric', month: 'long' });
+    const time = now.toLocaleTimeString('el-GR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+    return `${esc(day.charAt(0).toUpperCase() + day.slice(1))}<br>${now.getFullYear()} · <b>${time}</b>`;
+  }
+
+  async _loadHours() {
+    const ids = this._config.power.entities || [];
+    if (!ids.length || !this._hass.callWS) return;
+    this._hoursAt = Date.now();
+    const start = new Date(Date.now() - 23 * 3600000);
+    start.setMinutes(0, 0, 0);
+    try {
+      const res = await this._hass.callWS({
+        type: 'recorder/statistics_during_period', start_time: start.toISOString(),
+        statistic_ids: ids, period: 'hour', types: ['mean'],
+      });
+      const hours = Array.from({ length: 24 }, () => 0);
+      Object.values(res || {}).forEach((rows) => rows.forEach((r) => {
+        const i = Math.floor((new Date(r.start).getTime() - start.getTime()) / 3600000);
+        if (i >= 0 && i < 24) hours[i] += r.mean || 0;
+      }));
+      this._hours = hours;
+    } catch (e) {
+      this._hours = null;
+    }
+    this._render();
+  }
+
+  _click(e) {
+    const el = e.composedPath().find((n) => n.dataset && (n.dataset.entity || n.dataset.path));
+    if (!el) return;
+    const { entity, path, toggle } = el.dataset;
+    if (path) {
+      history.pushState(null, '', path);
+      window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } }));
+    } else if (toggle) {
+      this._hass.callService('homeassistant', 'toggle', { entity_id: entity });
+    } else {
+      this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: entity }, bubbles: true, composed: true }));
+    }
+  }
+
+  /* ---------- sections ---------- */
+  _welcome() {
+    const w = this._s(this._config.weather);
+    const [wi, wt] = WEATHER[w?.state] || ['mdi:weather-cloudy', w ? w.state : ''];
+    const t = w?.attributes.temperature;
+    return `<div class="box welcome" tabindex="0" data-entity="${esc(this._config.weather)}">
+      <div class="hello">🏠 ${esc(this._config.title || 'ΚΑΛΩΣ ΗΡΘΕΣ')}</div>
+      <div class="when">${this._when()}</div>
+      <div class="wx">${icon(wi, '#e8f1fb', 22)}<b>${t === undefined ? '—' : this._fmt(t, 1) + ' °C'}</b> · ${esc(wt)}</div>
+    </div>`;
+  }
+
+  _persons() {
+    return this._config.persons.map((p) => {
+      const id = p.entity || p;
+      const s = this._s(id);
+      const home = s?.state === 'home';
+      const color = home ? C.teal : '#93a3b8';
+      const where = bad(s) ? 'Άγνωστο' : STATES[s.state] || s.state;
+      const pic = s?.attributes.entity_picture;
+      return `<div class="box mini" tabindex="0" data-entity="${esc(id)}">
+        ${pic ? `<img class="face" src="${esc(pic)}" alt="" style="border-color:${color}">` : icon('mdi:account-circle', color, 34)}
+        <div class="n">${esc(this._name(id, p.name).split(' ')[0])}</div><div class="s" style="color:${color}">${esc(where)}</div></div>`;
+    }).join('');
+  }
+
+  _stats() {
+    return this._config.stats.map((st) => {
+      const color = C[st.color] || st.color || C.amber;
+      return `<div class="box mini" tabindex="0" data-entity="${esc(st.entity)}">${icon(st.icon || 'mdi:chart-line', color, 32)}
+        <div class="n">${esc(st.name)}</div><div class="v" style="color:${color}">${esc(this._val(st.entity, st.digits ?? 1))}</div>
+        <div class="s">${st.sub_entity ? esc((st.sub || '') + ' ' + this._val(st.sub_entity, 1)) : esc(st.sub || '')}</div></div>`;
+    }).join('');
+  }
+
+  _tabs() {
+    return this._config.tabs.map((t) => {
+      const color = C[t.color] || t.color || C.cyan;
+      return `<button class="tab${t.active ? ' on' : ''}" style="--c:${color}" data-path="${esc(t.path)}">${icon(t.icon, color, 22)}<span>${esc(t.name)}</span></button>`;
+    }).join('');
+  }
+
+  _energy() {
+    const e = this._config.energy;
+    if (!e.boxes) return '';
+    const boxes = e.boxes.map((b) => {
+      const color = C[b.color] || C.teal;
+      return `<div class="tariff" style="--c:${color}" tabindex="0" data-entity="${esc(b.entity)}">
+        <div class="th"><span class="badge">${icon(b.icon || 'mdi:flash', color, 18)}</span><span><b>${esc(b.title)}</b><small>${esc(b.sub || '')}</small></span></div>
+        <div class="big">${esc(this._val(b.entity, 3))}</div></div>`;
+    }).join('');
+    const f = e.footer;
+    const foot = f ? `<div class="foot" tabindex="0" data-entity="${esc(f.entity)}"><div><b>⚡ ${esc(f.title)} <em>${esc(this._val(f.entity, 3))}</em></b><small>${esc(f.sub || '')}</small></div></div>` : '';
+    return `<section class="panel"><h2>${esc(e.title || 'ΚΑΤΑΝΑΛΩΣΗ')}</h2><div class="two">${boxes}</div>${foot}</section>`;
+  }
+
+  _devices() {
+    const list = this._config.devices.map((d, i) => {
+      const s = this._s(d.entity);
+      const domain = d.entity.split('.')[0];
+      const toggle = ['switch', 'light', 'fan', 'input_boolean'].includes(domain);
+      const w = d.power ? this._num(d.power) : null;
+      const active = toggle ? s?.state === 'on' : d.active_states ? d.active_states.includes(s?.state) : w > 1;
+      const color = [C.blue, C.amber, C.violet, C.teal][i % 4];
+      const flag = bad(s) ? '—' : active ? 'ON' : 'OFF';
+      const value = d.power ? `${this._fmt(w, 1)} W` : d.value ? this._val(d.value, 0) : '';
+      return `<div class="dev${active ? ' on' : ''}" style="--c:${color}" tabindex="0" data-entity="${esc(d.entity)}" ${toggle ? 'data-toggle="1"' : ''}>
+        <div class="dh"><b>${esc(this._name(d.entity, d.name))}</b><em>${flag}</em></div>
+        <div class="dv">${value ? `<span>${esc(value)}</span> · ` : ''}${esc(domain === 'sensor' && d.power === d.entity ? (active ? 'Ενεργό' : 'Αδρανές') : this._text(d.entity))}</div>
+        <div class="bar"></div></div>`;
+    }).join('');
+    return list ? `<section class="panel"><h2>ΣΥΣΚΕΥΕΣ &amp; ΕΞΥΠΝΕΣ ΠΡΙΖΕΣ</h2><div class="two">${list}</div></section>` : '';
+  }
+
+  _flow() {
+    const f = this._config.flow;
+    const total = this._num(f.total);
+    const slots = {
+      left: { x: 72, y: 210, lx: 72, ly: 270, path: 'M110 214 C 150 228, 150 262, 188 268' },
+      top: { x: 205, y: 78, lx: 345, ly: 62, path: 'M225 98 C 300 140, 330 170, 270 216' },
+      right: { x: 410, y: 320, lx: 410, ly: 382, path: 'M366 270 C 420 270, 420 290, 414 300' },
+      bottom: { x: 245, y: 420, lx: 245, ly: 484, path: 'M196 300 C 90 340, 150 392, 205 408' },
+      corner: { x: 70, y: 390, lx: 70, ly: 452, path: 'M188 288 C 110 300, 70 320, 72 366' },
+    };
+    const nodes = (f.nodes || []).map((n) => {
+      const p = slots[n.slot];
+      if (!p) return '';
+      const color = C[n.color] || C.cyan;
+      const w = n.power ? this._num(n.power) : null;
+      const s = this._s(n.entity || n.power);
+      const live = w !== null ? w > 0.5 : ['on', 'printing', 'running', 'home'].includes(s?.state);
+      const main = n.power ? `${this._fmt(w, 1)} W` : n.entity ? this._val(n.entity, 0) : '';
+      const sub = n.sub_entity ? this._val(n.sub_entity, 3) : n.sub || '';
+      return `<g class="node" tabindex="0" data-entity="${esc(n.entity || n.power)}" style="--c:${color}">
+        <path class="wire${live ? '' : ' dim'}" d="${p.path}"/>${live ? `<path class="pulse" d="${p.path}"/>` : ''}
+        <g transform="translate(${p.x} ${p.y})">
+          <path class="base" d="M0 6 L44 26 L0 46 L-44 26 Z"/><path class="base top" d="M0 0 L44 20 L0 40 L-44 20 Z"/>
+          <foreignObject x="-26" y="-34" width="52" height="56"><div class="nic" xmlns="http://www.w3.org/1999/xhtml">${icon(n.icon, color, 44)}</div></foreignObject>
+        </g>
+        <g transform="translate(${p.lx} ${p.ly})" class="lbl">
+          <text class="t">${esc(String(n.name).toLocaleUpperCase('el-GR'))}</text><text class="m" y="22">${esc(main)}</text><text class="u" y="38">${esc(sub)}</text>
+        </g></g>`;
+    }).join('');
+    return `<section class="panel flow"><h3>ΖΩΝΤΑΝΗ ΕΝΕΡΓΕΙΑ &amp; ΡΟΕΣ</h3>
+      <svg viewBox="0 0 480 540" role="img" aria-label="Ροή ενέργειας">
+        <defs><linearGradient id="ring" x1="0" x2="1"><stop offset="0" stop-color="${C.cyan}"/><stop offset=".5" stop-color="${C.violet}"/><stop offset="1" stop-color="${C.amber}"/></linearGradient></defs>
+        ${nodes}
+        <g class="hub" tabindex="0" data-entity="${esc(f.total)}">
+          <ellipse cx="277" cy="272" rx="90" ry="46" class="halo"/>
+          <ellipse cx="277" cy="280" rx="90" ry="46" fill="none" stroke="url(#ring)" stroke-width="5" opacity=".45"/>
+          <ellipse cx="277" cy="266" rx="90" ry="46" fill="#0d1b2e" stroke="url(#ring)" stroke-width="9"/>
+          <ellipse cx="277" cy="266" rx="66" ry="31" fill="none" stroke="#2b6f80" stroke-width="1.5"/>
+          <text x="277" y="258" class="h1">ΜΕΤΡΗΜΕΝΑ:</text>
+          <text x="277" y="284" class="h2">${total === null ? '—' : total >= 1000 ? this._fmt(total / 1000, 2) + ' kW' : this._fmt(total, 1) + ' W'}</text>
+        </g>
+      </svg></section>`;
+  }
+
+  _printer() {
+    const p = this._config.printer;
+    if (!p.status) return '';
+    const status = this._s(p.status);
+    const off = bad(status);
+    const picture = [p.camera, p.image].map((id) => this._s(id)).find((s) => !bad(s) && s.attributes.entity_picture);
+    const art = picture && !off
+      ? `<img class="shot" src="${esc(picture.attributes.entity_picture)}" alt="">`
+      : `<svg class="machine" viewBox="0 0 220 180" aria-hidden="true">
+          <ellipse cx="110" cy="166" rx="92" ry="11" fill="${C.cyan}" opacity=".18"/>
+          <rect x="62" y="8" width="96" height="30" rx="9" fill="#1b2c45" stroke="#3c5c80"/>
+          <g fill="${C.teal}" opacity=".8"><circle cx="80" cy="23" r="8"/><circle cx="100" cy="23" r="8" fill="${C.amber}"/><circle cx="120" cy="23" r="8" fill="${C.violet}"/><circle cx="140" cy="23" r="8" fill="${C.blue}"/></g>
+          <rect x="44" y="40" width="132" height="124" rx="12" fill="#16243a" stroke="#48688f" stroke-width="2"/>
+          <rect x="56" y="54" width="108" height="88" rx="5" fill="#081324" stroke="${C.cyan}" stroke-opacity=".45"/>
+          <path d="M60 74 H160" stroke="#6b86a8" stroke-width="3"/><rect x="96" y="68" width="28" height="20" rx="4" fill="#31486a"/><path d="M106 88 L110 96 L114 88 Z" fill="${C.amber}"/>
+          <path d="M70 126 H150" stroke="#8aa4c6" stroke-width="4" stroke-linecap="round"/><path d="M96 124 h28 l-4-18 h-20 Z" fill="${C.cyan}" opacity=".55"/>
+          <rect x="90" y="149" width="40" height="7" rx="3.5" fill="#31486a"/></svg>`;
+    const progress = this._num(p.progress);
+    const temps = [['Ακροφύσιο', p.nozzle], ['Πλάκα', p.bed], ['Θάλαμος', p.chamber]].filter(([, id]) => id)
+      .map(([n, id]) => `${n} ${this._val(id, 0)}`).join(' · ');
+    return `<section class="panel hero"><h2>${esc(p.name || '3D PRINTER')}</h2>
+      <div class="art" tabindex="0" data-entity="${esc(p.status)}">${art}</div>
+      <div class="kv"><span>ΠΡΟΟΔΟΣ: <b>${progress === null || off ? '—' : this._fmt(progress) + '%'}</b></span>
+        <span>ΑΠΟΜΕΝΕΙ: <b class="blue">${off ? '—' : esc(this._val(p.remaining, 1))}</b></span></div>
+      <div class="status" tabindex="0" data-entity="${esc(p.status)}"><span class="spin${off ? ' still' : ''}" style="--p:${off || progress === null ? 0 : progress}%"></span>
+        <span><b>${esc(p.short || 'Εκτυπωτής')}: ${esc(off ? 'Εκτός λειτουργίας' : this._text(p.status))}</b><small>${esc(off ? 'Άναψέ τον για ζωντανά στοιχεία' : temps)}</small></span></div>
+    </section>`;
+  }
+
+  _power() {
+    const p = this._config.power;
+    if (!p.entities) return '';
+    const h = this._hours;
+    const now = p.entities.reduce((a, id) => a + (this._num(id) || 0), 0);
+    let body = '<div class="empty">Φόρτωση ιστορικού…</div>';
+    let max = 0;
+    if (h) {
+      max = Math.max(...h);
+      const avg = h.reduce((a, b) => a + b, 0) / h.length;
+      const first = new Date(Date.now() - 23 * 3600000).getHours();
+      body = `<div class="bars">${h.map((v, i) => {
+        const color = max && v === max ? '#ffc93c' : v <= avg ? C.teal : '#c48a1f';
+        const hour = String((first + i) % 24).padStart(2, '0');
+        return `<i title="${hour}:00 — ${this._fmt(v, 1)} W" style="height:${max ? Math.max(4, (v / max) * 100) : 4}%;background:${color}"></i>`;
+      }).join('')}</div><div class="axis"><span>-24h</span><span>-12h</span><span>τώρα</span></div>`;
+    }
+    return `<section class="panel chart"><div class="ch"><h2>ΙΣΧΥΣ · ΑΝΑ ΩΡΑ</h2>
+      <span><i style="background:#ffc93c"></i>Top <i style="background:${C.teal}"></i>Χαμηλή · Max <b>${h ? this._fmt(max, 1) : '—'} W</b></span></div>
+      <div class="now">Τώρα: ${this._fmt(now, 1)} W</div>${body}</section>`;
+  }
+
+  _render() {
+    if (!this._hass || !this._config) return;
+    const top = 1 + this._config.persons.length + this._config.stats.length;
+    this.shadowRoot.innerHTML = `<style>${STYLE}</style><ha-card><div class="wrap">
+      <div class="top" style="--n:${top - 1}">${this._welcome()}${this._persons()}${this._stats()}</div>
+      <nav class="tabs">${this._tabs()}</nav>
+      <div class="cols">
+        <div class="col">${this._energy()}${this._devices()}</div>
+        <div class="col">${this._flow()}</div>
+        <div class="col">${this._printer()}${this._power()}</div>
+      </div></div></ha-card>`;
+  }
+}
+
+const STYLE = `
+:host{display:block;container-type:inline-size}
+ha-card{display:block;background:#222c3e;border:0;border-radius:0;box-shadow:none;color:#e8f1fb;min-height:calc(100vh - var(--header-height,56px));backdrop-filter:none;font-family:var(--ha-font-family-body,Roboto,system-ui,sans-serif)}
+.wrap{max-width:1560px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:14px}
+*{box-sizing:border-box}
+[tabindex],button{cursor:pointer;outline-offset:2px}
+[tabindex]:focus-visible,button:focus-visible{outline:2px solid #5fe3e3}
+.box{background:linear-gradient(160deg,#172a3f,#0e1b2d);border:1px solid #2a4a63;border-radius:12px;box-shadow:0 6px 18px #0006}
+.top{display:grid;grid-template-columns:minmax(230px,1.35fr) repeat(var(--n),minmax(0,1fr));gap:12px;align-items:start}
+.welcome{padding:14px 16px;min-height:150px}
+.hello{font-weight:800;font-size:19px;letter-spacing:.02em}
+.when{margin-top:12px;font-size:16px;line-height:1.55}
+.wx{margin-top:12px;display:flex;align-items:center;gap:8px;font-size:15px}
+.mini{min-height:108px;padding:14px 6px 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2px;min-width:0}
+.mini .n{font-size:14px;margin-top:6px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mini .s{font-size:12.5px;color:#c4d2e4}
+.mini .v{font-size:14px;font-weight:700}
+.face{width:34px;height:34px;border-radius:50%;border:2px solid;object-fit:cover}
+.tabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(118px,1fr);gap:10px;overflow-x:auto;padding:4px 2px}
+.tab{display:flex;align-items:center;justify-content:center;gap:10px;height:50px;border-radius:12px;border:1px solid #2a4a63;background:linear-gradient(160deg,#172a3f,#0e1b2d);color:var(--c);font:700 14.5px inherit;font-family:inherit;white-space:nowrap}
+.tab.on{border-color:var(--c);box-shadow:0 0 16px color-mix(in srgb,var(--c) 55%,transparent),inset 0 0 14px color-mix(in srgb,var(--c) 20%,transparent)}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:start}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+.panel{border-radius:16px;padding:16px;border:1px solid #2b6a80;background:radial-gradient(120% 80% at 50% 0%,#1c3a58 0%,#10213a 55%,#0b1728 100%);box-shadow:0 0 20px #3fd8ff26,0 10px 26px #0007}
+h2{margin:0 0 14px;text-align:center;font-size:15.5px;font-weight:800;letter-spacing:.07em}
+h3{margin:0;font-size:13.5px;font-weight:800;letter-spacing:.04em}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tariff{border-radius:12px;padding:12px;border:1px solid color-mix(in srgb,var(--c) 55%,transparent);background:linear-gradient(160deg,color-mix(in srgb,var(--c) 14%,#0f2033),#0c1a2b)}
+.th{display:flex;gap:10px;align-items:center}
+.th b{display:block;font-size:13px;letter-spacing:.03em}
+.th small,.foot small,.status small{display:block;font-size:11.5px;color:#93a9c4}
+.badge{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 22%,transparent);flex:none}
+.big{margin-top:14px;font-size:23px;font-weight:800;text-align:center;white-space:nowrap}
+.foot{margin-top:12px;border-radius:12px;padding:10px 14px;border:1px solid #8a6a2a;background:#2a2417aa;font-size:13px}
+.foot em{color:#f5b335;font-style:normal}
+.dev{border-radius:12px;padding:12px;border:1px solid #27405c;background:#101f33cc;min-width:0}
+.dev.on{border-color:#3fd8c8;box-shadow:0 0 14px #3fd8c840;background:#0f2a36}
+.dh{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.dh b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dh em{font-style:normal;font-weight:800;font-size:12px;color:#7f91aa}
+.dev.on .dh em{color:#5fe3e3}
+.dv{text-align:center;margin:8px 0 14px;font-size:12.5px;color:#93a9c4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dv span{color:var(--c);font-weight:800}
+.bar{height:2px;border-radius:2px;background:var(--c)}
+.flow{border-color:#35506e;background:linear-gradient(180deg,#172842,#0f1d32)}
+.flow svg{display:block;width:100%;height:auto;margin-top:6px;overflow:visible}
+.wire{fill:none;stroke:var(--c);stroke-width:3.5;stroke-linecap:round;filter:drop-shadow(0 0 5px var(--c))}
+.wire.dim{opacity:.4;filter:none}
+.pulse{fill:none;stroke:#fff;stroke-width:4;stroke-linecap:round;stroke-dasharray:2 26;animation:run 1.1s linear infinite}
+@keyframes run{to{stroke-dashoffset:-28}}
+.base{fill:#0c1a2d;stroke:var(--c);stroke-opacity:.35}
+.base.top{fill:#173049;stroke-opacity:.8}
+.nic{width:52px;height:56px;display:grid;place-items:center;filter:drop-shadow(0 0 8px var(--c))}
+.lbl text{text-anchor:middle;fill:#e8f1fb;paint-order:stroke;stroke:#13233b;stroke-width:4px;stroke-linejoin:round}
+.lbl .t{font-size:13px;font-weight:800;letter-spacing:.03em}
+.lbl .m{font-size:19px;font-weight:800;fill:var(--c)}
+.lbl .u{font-size:11.5px;fill:#a9bdd6}
+.halo{fill:#5fe3e3;opacity:.35;filter:blur(18px)}
+.h1,.h2{text-anchor:middle;fill:#fff;font-weight:800}
+.h1{font-size:13px}.h2{font-size:24px}
+.art{height:178px;display:grid;place-items:center;border-radius:12px;background:radial-gradient(60% 60% at 50% 55%,#2aa8c955,transparent 70%)}
+.machine{height:100%;width:auto;max-width:100%}
+.shot{max-height:100%;max-width:100%;border-radius:10px;object-fit:contain}
+.kv{display:flex;justify-content:space-between;margin:10px 4px;font-size:13px;color:#93a9c4;font-weight:700}
+.kv b{color:#fff;font-size:17px}.kv b.blue{color:#4cc2ff}
+.status{display:flex;gap:14px;align-items:center;border-radius:12px;padding:12px 16px;border:1px solid #2a4a63;background:#0d1b2e}
+.status b{font-size:14px}
+.spin{width:36px;height:36px;border-radius:50%;flex:none;background:conic-gradient(#4cc2ff var(--p),#24405f 0);-webkit-mask:radial-gradient(circle,transparent 13px,#000 14px);mask:radial-gradient(circle,transparent 13px,#000 14px)}
+.ch{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px}
+.ch h2{margin:0;text-align:left}
+.ch span{font-size:11.5px;color:#a9bdd6}.ch span b{color:#f5b335}
+.ch i{display:inline-block;width:8px;height:8px;border-radius:2px;margin:0 4px 0 6px}
+.now{color:#f5d76e;font-size:12.5px;margin:6px 0 12px}
+.bars{display:flex;align-items:flex-end;gap:4px;height:120px}
+.bars i{flex:1;border-radius:3px 3px 0 0;min-width:3px}
+.axis{display:flex;justify-content:space-between;font-size:10.5px;color:#7f91aa;margin-top:4px}
+.empty{height:136px;display:grid;place-items:center;color:#7f91aa;font-size:12px}
+@container (max-width:1100px){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}.cols .col:last-child{grid-column:1/-1}.top{grid-template-columns:repeat(4,minmax(0,1fr))}.welcome{grid-column:1/-1;min-height:0}}
+@container (max-width:700px){.wrap{padding:10px}.cols{grid-template-columns:minmax(0,1fr)}.top{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (prefers-reduced-motion:reduce){.pulse{animation:none}}
+`;
+
+customElements.define('orion-cockpit-card', OrionCockpitCard);
+window.customCards = window.customCards || [];
+window.customCards.push({ type: 'orion-cockpit-card', name: 'Orion Cockpit', description: 'Control-room home dashboard in one card' });

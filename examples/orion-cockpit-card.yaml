@@ -1,0 +1,137 @@
+# Cockpit dashboard using dist/orion-cockpit-card.js (register it as a JavaScript module resource).
+# Entity ids are placeholders. sensor.measured_power is a "sum" group helper of your power sensors.
+views:
+- title: Cockpit
+  path: cockpit
+  type: panel
+  theme: Orion
+  cards:
+  - type: custom:orion-cockpit-card
+    weather: weather.home
+    persons:
+    - person.alex
+    - person.maria
+    - person.nikos
+    - person.eleni
+    stats:
+    - entity: sensor.plug_energy_month
+      name: Μήνας
+      icon: mdi:chart-bell-curve-cumulative
+      color: amber
+      sub: σήμερα
+      sub_entity: sensor.plug_energy_today
+    - entity: sensor.air_purifier_pm2_5
+      name: Αέρας PM2.5
+      icon: mdi:air-filter
+      color: teal
+      digits: 0
+    tabs:
+    - name: Cockpit
+      icon: mdi:home
+      color: cyan
+      path: /orion-cockpit/cockpit
+      active: true
+    - name: Energy
+      icon: mdi:lightning-bolt
+      color: amber
+      path: /energy
+    - name: Map
+      icon: mdi:map
+      color: violet
+      path: /map
+    - name: Agenda
+      icon: mdi:calendar-month
+      color: violet
+      path: /calendar
+    - name: History
+      icon: mdi:chart-box
+      color: green
+      path: /history
+    energy:
+      title: ΚΑΤΑΝΑΛΩΣΗ // ΠΡΙΖΕΣ
+      boxes:
+      - title: ΣΗΜΕΡΑ
+        sub: Πρίζα κουβέρτας
+        entity: sensor.plug_energy_today
+        color: teal
+        icon: mdi:calendar-today
+      - title: ΜΗΝΑΣ
+        sub: Πρίζα κουβέρτας
+        entity: sensor.plug_energy_month
+        color: amber
+        icon: mdi:calendar-month
+      footer:
+        title: 'ΦΟΡΤΙΣΤΗΣ USB:'
+        sub: Συνολική ενέργεια
+        entity: sensor.charger_energy
+    devices:
+    - entity: switch.plug
+      name: Κουβέρτα
+      power: sensor.plug_power
+    - entity: sensor.charger_power
+      name: Φορτιστής
+      power: sensor.charger_power
+    - entity: sensor.washer_status
+      name: Πλυντήριο
+      active_states:
+      - running
+      - pause
+      value: sensor.washer_time_remaining
+    - entity: fan.air_purifier
+      name: Καθαριστής
+      value: sensor.air_purifier_pm2_5
+    - entity: light.sofa
+      name: Sofa
+    - entity: light.office
+      name: Office
+    - entity: light.bedroom
+      name: Κρεβάτι δεξιά
+    - entity: light.bed_lamp
+      name: Κρεβάτι αριστ.
+    flow:
+      total: sensor.measured_power
+      nodes:
+      - slot: left
+        name: Δίκτυο
+        icon: mdi:transmission-tower
+        color: cyan
+        power: sensor.measured_power
+        sub: στις πρίζες
+      - slot: top
+        name: Φώτα
+        icon: mdi:ceiling-light
+        color: amber
+        entity: light.living_room
+        sub: Υπόγειο
+      - slot: right
+        name: Φορτιστής
+        icon: mdi:ev-station
+        color: violet
+        power: sensor.charger_power
+        sub_entity: sensor.charger_energy
+      - slot: bottom
+        name: Κουβέρτα
+        icon: mdi:radiator
+        color: teal
+        power: sensor.plug_power
+        sub_entity: sensor.plug_energy_today
+      - slot: corner
+        name: Πλυντήριο
+        icon: mdi:washing-machine
+        color: blue
+        entity: sensor.washer_status
+    printer:
+      name: BAMBU LAB P2S
+      short: P2S
+      status: sensor.printer_status
+      progress: sensor.printer_progress
+      remaining: sensor.printer_remaining_time
+      nozzle: sensor.printer_nozzle_temperature
+      bed: sensor.printer_bed_temperature
+      chamber: sensor.printer_chamber_temperature
+      camera: camera.printer
+      image: image.printer_cover
+    power:
+      entities:
+      - sensor.plug_power
+      - sensor.charger_power

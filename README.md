@@ -10,6 +10,8 @@ Made for energy and home dashboards. Pairs with [Fluvy](https://github.com/acost
 | `themes/orion.yaml` | The theme (HACS "Theme" category): Home Assistant colours, card glass/glow, sidebar, chart colours, and the `fluvy-*` variables so Fluvy cards wear Orion colours. Dark only. |
 | `examples/orion-cockpit-fluvy.yaml` | The cockpit dashboard built on Fluvy cards (welcome, people, stats, tabs, devices, energy flow, printer, hourly power). |
 | `examples/orion-cockpit.yaml` | Demo dashboard with native cards (gauges, tiles, history graph), bound to a Bambu Lab P2S. |
+| `dist/orion-cockpit-card.js` | The cockpit card: welcome, people, stats, tabs, devices, glowing energy-flow ring, 3D printer, hourly power bars. No dependencies; styled on its own. |
+| `examples/orion-cockpit-card.yaml` | A panel view using that card (the look of the original mock-up). |
 | `hacs.json` | HACS metadata. |
 
 ## Install
@@ -32,6 +34,12 @@ Made for energy and home dashboards. Pairs with [Fluvy](https://github.com/acost
 | Page | `#07111f` → `#0b1d36` |
 | Text | `#e8f1fb` / `#8fa6c1` |
 
+## Cockpit card
+
+Register `dist/orion-cockpit-card.js` as a **JavaScript module** dashboard resource (copy it to `/config/www/`,
+or point to it on jsDelivr pinned to a commit), then use `examples/orion-cockpit-card.yaml`.
+The energy flow only shows what you meter: nodes without power draw are dimmed.
+
 ## Fluvy cards
 
 Install [Fluvy](https://github.com/acosta290/fluvy) first. Orion defines the same variable names a
@@ -41,7 +49,7 @@ If a Fluvy update adds new variables, they have to be added here too.
 
 ## Roadmap
 
-- A custom glow ring for the energy flow and hourly price bars.
+- A visual editor for the cockpit card.
 
 ## Credits
 
