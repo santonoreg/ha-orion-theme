@@ -1,0 +1,72 @@
+# Three device cards side by side in a sections view (dist/orion-cockpit-card.js must be a module resource).
+# Entity ids are placeholders.
+type: grid
+column_span: 3
+cards:
+- type: custom:orion-device-card
+  kind: printer
+  name: BAMBU LAB P2S
+  short: P2S
+  entity: sensor.printer_print_status
+  progress: sensor.printer_print_progress
+  remaining: sensor.printer_remaining_time
+  nozzle: sensor.printer_nozzle_temperature
+  bed: sensor.printer_bed_temperature
+  chamber: sensor.printer_chamber_temperature
+  grid_options:
+    columns: 12
+- type: custom:orion-device-card
+  kind: washer
+  name: ΠΛΥΝΤΗΡΙΟ CANDY
+  short: Πλυντήριο
+  entity: sensor.washer_machine_status
+  connection: binary_sensor.washer_appliance_connection
+  remaining: sensor.washer_time_remaining
+  program: sensor.washer_program
+  temperature: sensor.washer_temperature
+  spin: sensor.washer_spin
+  grid_options:
+    columns: 12
+- type: custom:orion-device-card
+  kind: purifier
+  name: ΙΟΝΙΣΤΗΣ MI AIR 3C
+  short: Ιονιστής
+  entity: fan.air_purifier
+  pm25: sensor.air_purifier_pm2_5
+  filter: sensor.air_purifier_filter_life_remaining
+  grid_options:
+    columns: 12
+
+# Live energy flow on its own:
+type: custom:orion-flow-card
+total: sensor.measured_power
+nodes:
+- slot: left
+  name: Δίκτυο
+  icon: mdi:transmission-tower
+  color: cyan
+  power: sensor.measured_power
+  sub: στις πρίζες
+- slot: top
+  name: Φώτα
+  icon: mdi:ceiling-light
+  color: amber
+  entity: light.basement
+  sub: Υπόγειο
+- slot: right
+  name: Φορτιστής
+  icon: mdi:ev-station
+  color: violet
+  power: sensor.usb_charger_total_power
+  sub_entity: sensor.usb_charger_energy
+- slot: bottom
+  name: Κουβέρτα
+  icon: mdi:radiator
+  color: teal
+  power: sensor.blanket_plug_current_consumption
+  sub_entity: sensor.blanket_plug_today_s_consumption
+- slot: corner
+  name: Πλυντήριο
+  icon: mdi:washing-machine
+  color: blue
+  entity: sensor.washer_machine_status

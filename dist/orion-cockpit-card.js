@@ -285,7 +285,82 @@ class OrionCockpitCard extends HTMLElement {
     </section>`;
   }
 
-  _power() {
+  _hero(p) {
+const main = this._s(p.entity);
+const conn = p.connection ? this._s(p.connection) : null;
+const off = bad(main) || (conn && conn.state === 'off');
+const mins = (m) => m >= 60 ? `${Math.floor(m / 60)} ω ${Math.round(m % 60)} λ` : `${Math.round(m)} λεπτά`;
+let art, k1, k2, line, sub, ring, glow;
+if (p.kind === 'washer') {
+const st = String(main?.state || '').toLowerCase();
+const run = !off && ['running', 'pause', 'ending', 'test'].includes(st);
+const spinning = !off && st === 'running';
+const rem = this._num(p.remaining);
+const prog = this._s(p.program);
+const progTxt = !prog || bad(prog) || /no program/i.test(prog.state) ? '—' : String(prog.state).replace(/^iot_(wash_|dry_)?/, '').replace(/_/g, ' ');
+const words = { scheduled: 'Προγραμματισμένο', ending: 'Τελειώνει', error: 'Σφάλμα', test: 'Δοκιμή' };
+const clock = run && rem !== null ? `${Math.floor(rem / 60)}:${String(Math.round(rem % 60)).padStart(2, '0')}` : '--:--';
+glow = C.blue;
+k1 = ['ΠΡΟΓΡΑΜΜΑ', run ? progTxt : '—', '#fff'];
+k2 = ['ΑΠΟΜΕΝΕΙ', run && rem !== null ? mins(rem) : '—', C.blue];
+line = `${p.short || 'Πλυντήριο'}: ${off ? 'Εκτός σύνδεσης' : words[st] || this._text(p.entity)}`;
+sub = off ? 'Δεν επικοινωνεί με το Home Assistant' : run ? `${this._val(p.temperature, 0)} · ${this._val(p.spin, 0)}` : 'Έτοιμο για νέο πρόγραμμα';
+ring = spinning ? '<span class="spin busy"></span>' : '<span class="spin" style="--p:0%"></span>';
+art = `<svg class="machine" viewBox="0 0 220 180" aria-hidden="true">
+<ellipse cx="110" cy="168" rx="80" ry="9" fill="${C.blue}" opacity=".2"/>
+<rect x="46" y="6" width="128" height="158" rx="14" fill="#16243a" stroke="#48688f" stroke-width="2"/>
+<path d="M47 38 H173" stroke="#48688f" stroke-width="1.5"/>
+<rect x="58" y="15" width="40" height="15" rx="3" fill="#081324" stroke="${C.blue}" stroke-opacity=".5"/>
+<text x="78" y="26" text-anchor="middle" font-size="9" font-weight="700" fill="${spinning ? C.blue : '#5d7896'}">${clock}</text>
+<circle cx="118" cy="22" r="3" fill="${run ? C.teal : '#31486a'}"/>
+<circle cx="152" cy="22" r="9" fill="#0d1b2e" stroke="#6b86a8" stroke-width="2"/>
+<path d="M152 15 v6" stroke="${C.blue}" stroke-width="2" stroke-linecap="round"/>
+<circle cx="110" cy="100" r="50" fill="#0d1b2e" stroke="#6b86a8" stroke-width="5"/>
+<circle cx="110" cy="100" r="40" fill="#081324" stroke="${C.blue}" stroke-opacity=".55" stroke-width="2"/>
+<clipPath id="drum"><circle cx="110" cy="100" r="38"/></clipPath>
+<g clip-path="url(#drum)">
+<path class="${spinning ? 'wave' : ''}" d="M40 114 Q 55 106 70 114 T 100 114 T 130 114 T 160 114 T 190 114 T 220 114 V 150 H 40 Z" fill="${C.blue}" opacity="${run ? 0.45 : 0.12}"/>
+<g class="${spinning ? 'drum' : ''}" style="transform-box:view-box;transform-origin:110px 100px">
+<circle cx="95" cy="113" r="10" fill="${C.violet}" opacity=".55"/><circle cx="123" cy="117" r="8" fill="${C.amber}" opacity=".5"/><circle cx="112" cy="84" r="7" fill="${C.teal}" opacity=".4"/>
+</g></g>
+<path d="M84 74 A 36 36 0 0 1 130 68" stroke="#fff" stroke-opacity=".16" stroke-width="4" fill="none" stroke-linecap="round"/>
+</svg>`;
+} else {
+const on = !off && main.state === 'on';
+const pm = this._num(p.pm25);
+const fl = this._num(p.filter);
+const q = pm === null ? ['—', '#93a9c4'] : pm <= 12 ? ['Καλή', C.teal] : pm <= 35 ? ['Μέτρια', C.amber] : ['Κακή', C.red];
+const fc = fl === null ? '#93a9c4' : fl < 10 ? C.red : fl < 30 ? C.amber : C.teal;
+const modes = { Auto: 'Αυτόματη', Silent: 'Αθόρυβη', Favorite: 'Αγαπημένη' };
+const preset = main?.attributes.preset_mode;
+glow = C.teal;
+k1 = ['PM2.5', pm === null ? '—' : `${this._fmt(pm)} µg/m³`, q[1]];
+k2 = ['ΦΙΛΤΡΟ', fl === null ? '—' : `${this._fmt(fl)}%`, fc];
+line = `${p.short || 'Ιονιστής'}: ${off ? 'Μη διαθέσιμος' : on ? 'Ενεργός' : 'Σβηστός'}`;
+sub = [on && preset ? `Λειτουργία: ${modes[preset] || preset}` : '', `Ποιότητα αέρα: ${q[0]}`, fl !== null && fl < 10 ? 'Αλλαγή φίλτρου' : ''].filter(Boolean).join(' · ');
+ring = `<span class="spin lvl" style="--p:${fl === null ? 0 : Math.max(0, Math.min(100, fl))}%;--rc:${fc}"></span>`;
+let dots = '';
+for (let r = 0; r < 6; r++) for (let c = 0; c < 7; c++) dots += `<circle cx="${86 + c * 8}" cy="${108 + r * 9}" r="1.7"/>`;
+const air = on ? `<g class="air" fill="none" stroke="${C.teal}" stroke-width="3" stroke-linecap="round">${[90, 110, 130].map((x, i) => `<path d="M${x} 34 q -6 -7 0 -14 q 6 -7 0 -14" style="animation-delay:${i * 0.6}s"/>`).join('')}</g>` : '';
+art = `<svg class="machine" viewBox="0 0 220 180" aria-hidden="true">
+<ellipse cx="110" cy="168" rx="62" ry="9" fill="${C.teal}" opacity=".2"/>
+${air}
+<rect x="72" y="36" width="76" height="128" rx="24" fill="#16243a" stroke="#48688f" stroke-width="2"/>
+<ellipse cx="110" cy="44" rx="30" ry="6" fill="#0d1b2e" stroke="#6b86a8"/>
+<path d="M88 44 h44 M92 41 h36 M92 47 h36" stroke="#31486a" stroke-width="1.5"/>
+<circle cx="110" cy="80" r="18" fill="#081324" stroke="${q[1]}" stroke-opacity="${on ? 0.9 : 0.4}" stroke-width="2.5"/>
+<text x="110" y="83" text-anchor="middle" font-size="12" font-weight="800" fill="${on ? '#fff' : '#5d7896'}">${pm === null ? '--' : esc(this._fmt(pm))}</text>
+<text x="110" y="92" text-anchor="middle" font-size="5.5" fill="#7f91aa">PM2.5</text>
+<g fill="${on ? C.teal : '#31486a'}" opacity="${on ? 0.7 : 1}">${dots}</g>
+</svg>`;
+}
+return `<section class="panel hero" style="--g:${glow}"><h2>${esc(p.name || '')}</h2>
+<div class="art" tabindex="0" data-entity="${esc(p.entity)}">${art}</div>
+<div class="kv"><span>${esc(k1[0])}: <b style="color:${k1[2]}">${esc(k1[1])}</b></span><span>${esc(k2[0])}: <b style="color:${k2[2]}">${esc(k2[1])}</b></span></div>
+<div class="status" tabindex="0" data-entity="${esc(p.entity)}">${ring}<span><b>${esc(line)}</b><small>${esc(sub)}</small></span></div>
+</section>`;
+}
+_power() {
     const p = this._config.power;
     if (!p.entities) return '';
     const h = this._hours;
@@ -401,9 +476,49 @@ h3{margin:0;font-size:13.5px;font-weight:800;letter-spacing:.04em}
 .empty{height:136px;display:grid;place-items:center;color:#7f91aa;font-size:12px}
 @container (max-width:1100px){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}.cols .col:last-child{grid-column:1/-1}.top{grid-template-columns:repeat(4,minmax(0,1fr))}.welcome{grid-column:1/-1;min-height:0}}
 @container (max-width:700px){.wrap{padding:10px}.cols{grid-template-columns:minmax(0,1fr)}.top{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (prefers-reduced-motion:reduce){.pulse{animation:none}}
+.hero .art{background:radial-gradient(60% 60% at 50% 55%,color-mix(in srgb,var(--g,#2aa8c9) 45%,transparent),transparent 72%)}
+.spin.lvl{background:conic-gradient(var(--rc) var(--p),#24405f 0)}
+.spin.busy{background:conic-gradient(#4cc2ff 0 28%,#24405f 0);animation:spinR 1.1s linear infinite}
+@keyframes spinR{to{transform:rotate(360deg)}}
+.drum{animation:spinR 2.6s linear infinite}
+.wave{animation:wave 2.8s ease-in-out infinite alternate}
+@keyframes wave{to{transform:translateX(-28px)}}
+.air path{animation:rise 2.4s ease-in-out infinite;opacity:0}
+@keyframes rise{0%{transform:translateY(8px);opacity:0}40%{opacity:.9}100%{transform:translateY(-12px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.pulse,.drum,.wave,.air path,.spin.busy{animation:none}.air path{opacity:.6}}
 `;
 
 customElements.define('orion-cockpit-card', OrionCockpitCard);
+const SOLO = ':host{height:100%}ha-card{min-height:0;height:100%;background:none;padding:0}.solo>.panel{height:100%;display:flex;flex-direction:column}.solo>.panel.hero .status{margin-top:auto}.hero .kv{gap:12px}.hero .kv span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}';
+class OrionFlowCard extends OrionCockpitCard {
+setConfig(config) {
+if (!config || !config.total) throw new Error('orion-flow-card: "total" is required');
+super.setConfig({ flow: config });
+}
+getCardSize() { return 9; }
+getGridOptions() { return { columns: 12, min_columns: 6 }; }
+_render() {
+if (!this._hass || !this._config) return;
+this.shadowRoot.innerHTML = `<style>${STYLE}${SOLO}</style><ha-card class="solo">${this._flow()}</ha-card>`;
+}
+}
+class OrionDeviceCard extends OrionCockpitCard {
+setConfig(config) {
+if (!config || !(config.entity || config.status)) throw new Error('orion-device-card: "entity" is required');
+const kind = config.kind || 'printer';
+super.setConfig(kind === 'printer' ? { printer: { ...config, status: config.status || config.entity } } : { device: { ...config, kind } });
+}
+getCardSize() { return 7; }
+getGridOptions() { return { columns: 12, min_columns: 6 }; }
+_render() {
+if (!this._hass || !this._config) return;
+const body = this._config.device ? this._hero(this._config.device) : this._printer();
+this.shadowRoot.innerHTML = `<style>${STYLE}${SOLO}</style><ha-card class="solo">${body}</ha-card>`;
+}
+}
+customElements.define('orion-flow-card', OrionFlowCard);
+customElements.define('orion-device-card', OrionDeviceCard);
+window.customCards = window.customCards || [];
+window.customCards.push({ type: 'orion-flow-card', name: 'Orion Flow', description: 'Glowing live energy flow' }, { type: 'orion-device-card', name: 'Orion Device', description: '3D printer, washing machine or air purifier hero card' });
 window.customCards = window.customCards || [];
 window.customCards.push({ type: 'orion-cockpit-card', name: 'Orion Cockpit', description: 'Control-room home dashboard in one card' });
