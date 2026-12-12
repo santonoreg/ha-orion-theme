@@ -522,3 +522,73 @@ window.customCards = window.customCards || [];
 window.customCards.push({ type: 'orion-flow-card', name: 'Orion Flow', description: 'Glowing live energy flow' }, { type: 'orion-device-card', name: 'Orion Device', description: '3D printer, washing machine or air purifier hero card' });
 window.customCards = window.customCards || [];
 window.customCards.push({ type: 'orion-cockpit-card', name: 'Orion Cockpit', description: 'Control-room home dashboard in one card' });
+const GLOW_COLORS = { amber: '#f5b335', yellow: '#ffe066', orange: '#ffa94d', 'deep-orange': '#ff8a50', red: '#ff6b7a', pink: '#ff8fc8', purple: '#c49bff', 'deep-purple': '#b39dff', indigo: '#8c9eff', blue: '#4cc2ff', 'light-blue': '#7fd4ff', cyan: '#5fe3e3', teal: '#3ddcae', green: '#3ddcae', 'light-green': '#9be37a', lime: '#d4ec6b' };
+const GLOW_DOMAIN = { light: '#f5b335', person: '#3ddcae', device_tracker: '#3ddcae', switch: '#5fe3e3', input_boolean: '#5fe3e3', fan: '#3ddcae', script: '#c49bff', media_player: '#4cc2ff', siren: '#ff6b7a', camera: '#4cc2ff' };
+const GLOW_ON = ['on', 'home', 'open', 'opening', 'playing', 'running', 'cleaning', 'heat', 'cool', 'heat_cool', 'unlocked', 'active', 'printing', 'recording', 'streaming'];
+class OrionGlowCard extends HTMLElement {
+setConfig(config) {
+if (!config || !config.card) throw new Error('orion-glow-card: "card" is required');
+this._config = config;
+this.style.display = 'block';
+this.style.height = '100%';
+this.style.transition = 'opacity .3s';
+this._card = null;
+this._sig = null;
+this._make();
+}
+async _make() {
+const cfg = this._config.card;
+let el;
+try {
+const helpers = window.loadCardHelpers ? await window.loadCardHelpers() : null;
+if (!helpers) return;
+el = helpers.createCardElement(cfg);
+} catch (e) {
+return;
+}
+if (this._config.card !== cfg) return;
+if (this._layout !== undefined) el.layout = this._layout;
+if (this._preview !== undefined) el.preview = this._preview;
+if (this._hass) el.hass = this._hass;
+this._card = el;
+this.replaceChildren(el);
+this._paint();
+}
+set hass(hass) {
+this._hass = hass;
+if (this._card) this._card.hass = hass;
+this._paint();
+}
+set layout(v) {
+this._layout = v;
+if (this._card) this._card.layout = v;
+}
+set preview(v) {
+this._preview = v;
+if (this._card) this._card.preview = v;
+}
+getCardSize() { return this._card && this._card.getCardSize ? this._card.getCardSize() : 1; }
+getGridOptions() { return this._card && this._card.getGridOptions ? this._card.getGridOptions() : { columns: 6, rows: 1 }; }
+_paint() {
+if (!this._hass || !this._config) return;
+const id = this._config.entity || this._config.card.entity;
+const s = id ? this._hass.states[id] : null;
+const domain = id ? id.split('.')[0] : '';
+const st = s ? String(s.state) : '';
+const on = GLOW_ON.includes(st);
+const away = (domain === 'person' || domain === 'device_tracker') && !!s && !['home', 'unavailable', 'unknown'].includes(st);
+const sig = `${st}|${on}|${away}`;
+if (sig === this._sig) return;
+this._sig = sig;
+const name = this._config.color || this._config.card.color;
+const c = GLOW_COLORS[name] || (/^#[0-9a-f]{3,8}$/i.test(name || '') ? name : null) || GLOW_DOMAIN[domain] || '#5fe3e3';
+const v = (k, val) => (val === null ? this.style.removeProperty(k) : this.style.setProperty(k, val));
+v('--ha-card-border-color', on ? c : null);
+v('--ha-card-box-shadow', on ? `0 0 18px color-mix(in srgb, ${c} 55%, transparent), 0 0 3px ${c}, inset 0 0 14px color-mix(in srgb, ${c} 18%, transparent)` : null);
+v('--ha-card-background', on ? `linear-gradient(160deg, color-mix(in srgb, ${c} 20%, #14304a), #0f2233)` : null);
+this.style.opacity = away ? '0.5' : '';
+this.style.filter = away ? 'saturate(.4)' : '';
+}
+}
+customElements.define('orion-glow-card', OrionGlowCard);
+window.customCards.push({ type: 'orion-glow-card', name: 'Orion Glow', description: 'Wraps any card and makes it glow while its entity is active' });
