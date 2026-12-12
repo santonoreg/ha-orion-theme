@@ -138,7 +138,7 @@ Orion:
   fluvy-palette: "harbour"
 
   modes:
-    dark:
+    dark: &orion_dark
       # ---- Orion's own styling of Home Assistant -------------------------
       primary-color: "#4fd1d1"
       dark-primary-color: "#2aa5a5"
@@ -575,3 +575,5 @@ Orion:
       graph-color-10: "#ff7ab6"
       graph-color-11: "#38bdf8"
       graph-color-12: "#8fa6c1"
+    # Same colours in light mode, so a view using Orion stays dark for light-mode users.
+    light: *orion_dark

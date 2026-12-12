@@ -7,7 +7,7 @@ Made for energy and home dashboards. Pairs with [Fluvy](https://github.com/acost
 
 | Path | What |
 | --- | --- |
-| `themes/orion.yaml` | The theme (HACS "Theme" category): Home Assistant colours, card glass/glow, sidebar, chart colours, and the `fluvy-*` variables so Fluvy cards wear Orion colours. Dark only. |
+| `themes/orion.yaml` | The theme (HACS "Theme" category): Home Assistant colours, card glass/glow, sidebar, chart colours, and the `fluvy-*` variables so Fluvy cards wear Orion colours. One dark look, also used when the user is in light mode. |
 | `examples/orion-cockpit-fluvy.yaml` | The cockpit dashboard built on Fluvy cards (welcome, people, stats, tabs, devices, energy flow, printer, hourly power). |
 | `examples/orion-cockpit.yaml` | Demo dashboard with native cards (gauges, tiles, history graph), bound to a Bambu Lab P2S. |
 | `dist/orion-cockpit-card.js` | The cockpit card: welcome, people, stats, tabs, devices, glowing energy-flow ring, 3D printer, hourly power bars. No dependencies; styled on its own. |
