@@ -241,7 +241,7 @@ class OrionCockpitCard extends HTMLElement {
           <text class="t">${esc(String(n.name).toLocaleUpperCase('el-GR'))}</text><text class="m" y="22">${esc(main)}</text><text class="u" y="38">${esc(sub)}</text>
         </g></g>`;
     }).join('');
-    return `<section class="panel flow"><h3>ΖΩΝΤΑΝΗ ΕΝΕΡΓΕΙΑ &amp; ΡΟΕΣ</h3>
+    return `<section class="panel flow">${f.title === false ? '' : `<h3>${esc(f.title || 'ΖΩΝΤΑΝΗ ΕΝΕΡΓΕΙΑ & ΡΟΕΣ')}</h3>`}
       <svg viewBox="0 0 480 540" role="img" aria-label="Ροή ενέργειας">
         <defs><linearGradient id="ring" x1="0" x2="1"><stop offset="0" stop-color="${C.cyan}"/><stop offset=".5" stop-color="${C.violet}"/><stop offset="1" stop-color="${C.amber}"/></linearGradient></defs>
         ${nodes}
