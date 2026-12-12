@@ -1,7 +1,8 @@
 # Three device cards side by side in a sections view (dist/orion-cockpit-card.js must be a module resource).
 # Entity ids are placeholders.
+# kind: printer (3D), paper (office printer), washer, purifier.
 type: grid
-column_span: 3
+column_span: 4
 cards:
 - type: custom:orion-device-card
   kind: printer
@@ -13,6 +14,16 @@ cards:
   nozzle: sensor.printer_nozzle_temperature
   bed: sensor.printer_bed_temperature
   chamber: sensor.printer_chamber_temperature
+  grid_options:
+    columns: 12
+- type: custom:orion-device-card
+  kind: paper
+  name: EPSON WF-M5899
+  short: Epson
+  entity: sensor.office_printer_status
+  ink: sensor.office_printer_ink_black
+  pages: sensor.office_printer_total_pages
+  cleaning: sensor.office_printer_cleaning_level
   grid_options:
     columns: 12
 - type: custom:orion-device-card

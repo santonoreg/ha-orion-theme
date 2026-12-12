@@ -325,6 +325,36 @@ art = `<svg class="machine" viewBox="0 0 220 180" aria-hidden="true">
 </g></g>
 <path d="M84 74 A 36 36 0 0 1 130 68" stroke="#fff" stroke-opacity=".16" stroke-width="4" fill="none" stroke-linecap="round"/>
 </svg>`;
+} else if (p.kind === 'paper') {
+const text = String(main?.state || '').replace(/^Κατάσταση εκτυπωτή\s*/i, '').replace(/^Printer status\s*/i, '') || '—';
+const busy = !off && /εκτύπ|printing|busy|processing/i.test(text);
+const err = !off && /σφάλμα|error|εμπλοκ|jam|χαρτ|paper|out of/i.test(text);
+const ink = this._num(p.ink);
+const pages = this._num(p.pages);
+const clean = this._num(p.cleaning);
+const ic = ink === null ? '#93a9c4' : ink < 10 ? C.red : ink < 25 ? C.amber : C.teal;
+glow = C.violet;
+k1 = ['ΜΕΛΑΝΙ', ink === null ? '—' : `${this._fmt(ink)}%`, ic];
+k2 = ['ΣΕΛΙΔΕΣ', pages === null ? '—' : this._fmt(pages), C.blue];
+line = `${p.short || 'Εκτυπωτής'}: ${off ? 'Μη διαθέσιμος' : text}`;
+sub = off ? 'Δεν επικοινωνεί με το Home Assistant' : [clean === null ? '' : `Επίπεδο καθαρισμού ${this._fmt(clean)}%`, ink !== null && ink < 10 ? 'Αλλαγή μελανιού' : ''].filter(Boolean).join(' · ') || 'Έτοιμος';
+ring = busy ? '<span class="spin busy"></span>' : `<span class="spin lvl" style="--p:${ink === null ? 0 : Math.max(0, Math.min(100, ink))}%;--rc:${ic}"></span>`;
+art = `<svg class="machine" viewBox="0 0 220 180" aria-hidden="true">
+<ellipse cx="110" cy="168" rx="86" ry="9" fill="${C.violet}" opacity=".2"/>
+<path d="M64 26 l10 -14 h72 l10 14 Z" fill="#16243a" stroke="#48688f" stroke-width="2"/>
+<rect x="40" y="26" width="140" height="20" rx="6" fill="#1b2c45" stroke="#48688f" stroke-width="2"/>
+<rect x="36" y="46" width="148" height="92" rx="10" fill="#16243a" stroke="#48688f" stroke-width="2"/>
+<rect x="48" y="56" width="46" height="22" rx="4" fill="#081324" stroke="${C.violet}" stroke-opacity=".5"/>
+<text x="71" y="71" text-anchor="middle" font-size="8" font-weight="700" fill="${off ? '#5d7896' : C.violet}">${off ? '--' : busy ? 'PRINT' : 'READY'}</text>
+<circle cx="106" cy="67" r="3" fill="${off ? '#31486a' : err ? C.red : C.teal}"/>
+<rect x="46" y="96" width="128" height="8" rx="3" fill="#081324"/>
+<rect x="36" y="138" width="148" height="22" rx="8" fill="#1b2c45" stroke="#48688f" stroke-width="2"/>
+<path d="M96 149 h28" stroke="#6b86a8" stroke-width="3" stroke-linecap="round"/>
+<g class="${busy ? 'sheet' : ''}" style="transform-box:view-box;transform-origin:110px 100px">
+<rect x="64" y="100" width="92" height="42" rx="2" fill="#e8f1fb" opacity="${off ? 0.25 : 0.85}"/>
+<path d="M74 112 h60 M74 120 h70 M74 128 h50" stroke="#93a9c4" stroke-width="2"/>
+</g>
+</svg>`;
 } else {
 const on = !off && main.state === 'on';
 const pm = this._num(p.pm25);
@@ -485,7 +515,9 @@ h3{margin:0;font-size:13.5px;font-weight:800;letter-spacing:.04em}
 @keyframes wave{to{transform:translateX(-28px)}}
 .air path{animation:rise 2.4s ease-in-out infinite;opacity:0}
 @keyframes rise{0%{transform:translateY(8px);opacity:0}40%{opacity:.9}100%{transform:translateY(-12px);opacity:0}}
-@media (prefers-reduced-motion:reduce){.pulse,.drum,.wave,.air path,.spin.busy{animation:none}.air path{opacity:.6}}
+.sheet{animation:feed 2.4s ease-in-out infinite}
+@keyframes feed{0%{transform:scaleY(.05)}70%,100%{transform:scaleY(1)}}
+@media (prefers-reduced-motion:reduce){.pulse,.drum,.wave,.air path,.spin.busy,.sheet{animation:none}.air path{opacity:.6}}
 `;
 
 customElements.define('orion-cockpit-card', OrionCockpitCard);
