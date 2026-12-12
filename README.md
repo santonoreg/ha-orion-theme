@@ -7,8 +7,8 @@ Made for energy and home dashboards. Pairs with [Fluvy](https://github.com/acost
 
 | Path | What |
 | --- | --- |
-| `themes/orion/orion.yaml` | The theme (HACS "Theme" category). Colours, card glass/glow, sidebar, chart colours. |
-| `dashboards/orion-cockpit.yaml` | Demo dashboard with native cards (gauges, tiles, history graph), bound to a Bambu Lab P2S. |
+| `themes/orion.yaml` | The theme (HACS "Theme" category). Colours, card glass/glow, sidebar, chart colours. |
+| `examples/orion-cockpit.yaml` | Demo dashboard with native cards (gauges, tiles, history graph), bound to a Bambu Lab P2S. |
 | `hacs.json` | HACS metadata. |
 
 ## Install
@@ -18,7 +18,7 @@ Made for energy and home dashboards. Pairs with [Fluvy](https://github.com/acost
    `frontend: themes: !include_dir_merge_named themes` (Fluvy needs the same line).
 3. Developer tools → YAML → **Reload themes**, then Profile → Theme → **Orion**,
    or set `theme: Orion` on a single dashboard view so Fluvy stays everywhere else.
-4. Optional: paste `dashboards/orion-cockpit.yaml` into a new dashboard's raw configuration editor.
+4. Optional: paste `examples/orion-cockpit.yaml` into a new dashboard's raw configuration editor.
 
 ## Palette
 
