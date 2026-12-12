@@ -1,0 +1,176 @@
+# Orion Cockpit — control-room dashboard built on the Fluvy cards (install Fluvy first).
+# Entity ids are placeholders: replace them with your own, then paste this into a new
+# dashboard's raw configuration editor. `sensor.measured_power` is a "sum" group helper
+# over your power sensors. The printer card takes your printer's device id.
+views:
+- title: Cockpit
+  path: cockpit
+  icon: mdi:view-dashboard
+  type: sections
+  theme: Orion
+  max_columns: 3
+  sections:
+  - type: grid
+    cards:
+    - type: custom:fluvy-hello-card
+      person: person.alex
+      weather: weather.home
+      quick_actions:
+      - light.living_room
+      grid_options: &id001
+        columns: full
+  - type: grid
+    cards:
+    - type: custom:fluvy-people-card
+      people:
+      - person.alex
+      - person.maria
+      - person.nikos
+      - person.eleni
+      variant: grid
+      grid_options: *id001
+  - type: grid
+    cards:
+    - type: custom:fluvy-stat-tiles-card
+      title: Με μια ματιά
+      icon: bolt
+      columns: 2
+      variant: compact
+      grid_options: *id001
+      tiles:
+      - entity: sensor.plug_energy_today
+        name: Πρίζα σήμερα
+        tone: solar
+        highlight: true
+      - entity: sensor.plug_energy_month
+        name: Πρίζα μήνα
+        tone: grid
+      - entity: sensor.air_purifier_pm2_5
+        name: PM2.5
+        tone: ok
+      - entity: sensor.charger_energy
+        name: Φορτιστής
+        tone: battery
+  - type: grid
+    cards:
+    - type: custom:fluvy-chips-card
+      chips:
+      - name: Cockpit
+        icon: mdi:view-dashboard
+        color: '#4fd1d1'
+        path: /orion-cockpit/cockpit
+      - name: Security
+        icon: mdi:shield-home
+        color: '#ff5c6c'
+        path: /lovelace/security
+      - name: Network
+        icon: mdi:lan
+        color: '#4f9dff'
+        path: /lovelace/network
+      - name: Energy
+        icon: mdi:lightning-bolt
+        color: '#f0a030'
+        path: /energy
+      - name: Devices
+        icon: mdi:devices
+        color: '#b58cff'
+        path: /config/devices/dashboard
+      tint: always
+      exact_colors: true
+      grid_options: *id001
+    column_span: 3
+  - type: grid
+    cards:
+    - type: heading
+      heading: Κατανάλωση
+      icon: mdi:chart-bar
+    - type: custom:fluvy-history-bars-card
+      entities:
+      - sensor.plug_energy_today
+      - sensor.charger_energy
+      name: kWh ανά ημέρα
+      days: 7
+      period: day
+      stat: change
+      tone: solar
+      grid_options: *id001
+    - type: heading
+      heading: Συσκευές & πρίζες
+      icon: mdi:power-socket-eu
+    - type: custom:fluvy-tiles-card
+      columns: 2
+      size: compact
+      grid_options: *id001
+      tiles:
+      - entity: switch.plug
+        name: Κουβέρτα
+        readouts:
+        - sensor.plug_power
+      - entity: sensor.charger_power
+        name: Φορτιστής
+        icon: mdi:usb-port
+      - entity: sensor.washer_status
+        name: Πλυντήριο
+        icon: mdi:washing-machine
+        readouts:
+        - sensor.washer_time_remaining
+      - entity: fan.air_purifier
+        name: Καθαριστής
+        readouts:
+        - sensor.air_purifier_pm2_5
+      - entity: light.sofa
+        name: Sofa
+      - entity: light.office
+        name: Office
+      - entity: light.bedroom
+        name: Κρεβάτι δεξιά
+      - entity: light.bed_lamp
+        name: Κρεβάτι αριστερά
+  - type: grid
+    cards:
+    - type: heading
+      heading: Ενέργεια ζωντανά
+      icon: mdi:transmission-tower
+    - type: custom:fluvy-energy-flow-card
+      title: Ροή ισχύος
+      subtitle: Μόνο οι συσκευές με μετρητή
+      home: sensor.measured_power
+      home_name: Μετρημένα
+      sources:
+      - type: grid
+        power: sensor.measured_power
+        name: Δίκτυο
+      consumers:
+      - entity: sensor.plug_power
+        name: Κουβέρτα
+      - entity: sensor.charger_power
+        name: Φορτιστής
+      show_period: false
+      grid_options: *id001
+  - type: grid
+    cards:
+    - type: heading
+      heading: Εκτυπωτής 3D
+      icon: mdi:printer-3d
+    - type: custom:fluvy-printer-card
+      device: YOUR_PRINTER_DEVICE_ID
+      unavailable: quiet
+      grid_options: *id001
+    - type: heading
+      heading: Ισχύς 24 ωρών
+      icon: mdi:chart-histogram
+    - type: custom:fluvy-chart-card
+      title: Μέση ισχύς ανά ώρα
+      icon: bolt
+      span: 24h
+      chart: columns
+      points: 1h
+      highlight: max
+      grid_options: *id001
+      series:
+      - entity: sensor.plug_power
+        name: Κουβέρτα
+        tone: solar
+      - entity: sensor.charger_power
+        name: Φορτιστής
+        tone: water

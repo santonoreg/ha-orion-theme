@@ -7,7 +7,8 @@ Made for energy and home dashboards. Pairs with [Fluvy](https://github.com/acost
 
 | Path | What |
 | --- | --- |
-| `themes/orion.yaml` | The theme (HACS "Theme" category). Colours, card glass/glow, sidebar, chart colours. |
+| `themes/orion.yaml` | The theme (HACS "Theme" category): Home Assistant colours, card glass/glow, sidebar, chart colours, and the `fluvy-*` variables so Fluvy cards wear Orion colours. Dark only. |
+| `examples/orion-cockpit-fluvy.yaml` | The cockpit dashboard built on Fluvy cards (welcome, people, stats, tabs, devices, energy flow, printer, hourly power). |
 | `examples/orion-cockpit.yaml` | Demo dashboard with native cards (gauges, tiles, history graph), bound to a Bambu Lab P2S. |
 | `hacs.json` | HACS metadata. |
 
@@ -31,14 +32,20 @@ Made for energy and home dashboards. Pairs with [Fluvy](https://github.com/acost
 | Page | `#07111f` → `#0b1d36` |
 | Text | `#e8f1fb` / `#8fa6c1` |
 
+## Fluvy cards
+
+Install [Fluvy](https://github.com/acosta290/fluvy) first. Orion defines the same variable names a
+Fluvy theme defines, with its own values, so the cards follow the theme without a palette import.
+Fluvy cards get the Orion colours and cyan edge; the soft glow applies to Home Assistant's own cards.
+If a Fluvy update adds new variables, they have to be added here too.
+
 ## Roadmap
 
-- Custom cards the theme alone cannot do: the energy-flow ring ("ΣΠΙΤΙ"), tab chips, hourly price bars.
-- Build them on Fluvy's card base where that fits (Fluvy is GPL-3.0, so anything derived from its code stays GPL-3.0).
-- A matching `.fluvy-palette.json` once the Fluvy import works.
+- A custom glow ring for the energy flow and hourly price bars.
 
 ## Credits
 
 Look inspired by a Dutch "Thuis cockpit" dashboard screenshot; no code or personal data taken from it.
 
-No licence chosen yet.
+No licence chosen yet. The theme follows Fluvy's variable names and reuses its spacing and type values;
+Fluvy is GPL-3.0, so consider GPL-3.0 if you publish Orion.
