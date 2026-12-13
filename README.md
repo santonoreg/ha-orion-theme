@@ -75,3 +75,5 @@ badges:
 ```
 
 `orion-filter-card` also takes `badges:` (a list of `orion-badge` configs, without `type`) and shows them on the right of the floor row.
+
+Category chips: give `orion-filter-card` a `categories:` list (`id`, `name`, `icon`) and set the same `category: <id>` on the `orion-glow-card`s that belong to it. Cards without a `category` stay visible whatever category is picked.

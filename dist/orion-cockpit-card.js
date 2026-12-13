@@ -669,10 +669,11 @@ window.customCards.push({ type: 'orion-cockpit-card', name: 'Orion Cockpit', des
 const GLOW_COLORS = { amber: '#f5b335', yellow: '#ffe066', orange: '#ffa94d', 'deep-orange': '#ff8a50', red: '#ff6b7a', pink: '#ff8fc8', purple: '#c49bff', 'deep-purple': '#b39dff', indigo: '#8c9eff', blue: '#4cc2ff', 'light-blue': '#7fd4ff', cyan: '#5fe3e3', teal: '#3ddcae', green: '#3ddcae', 'light-green': '#9be37a', lime: '#d4ec6b' };
 const GLOW_DOMAIN = { light: '#f5b335', person: '#3ddcae', device_tracker: '#3ddcae', switch: '#5fe3e3', input_boolean: '#5fe3e3', fan: '#3ddcae', script: '#c49bff', media_player: '#4cc2ff', siren: '#ff6b7a', camera: '#4cc2ff' };
 const GLOW_ON = ['on', 'home', 'open', 'opening', 'playing', 'running', 'cleaning', 'heat', 'cool', 'heat_cool', 'unlocked', 'active', 'printing', 'recording', 'streaming'];
-const ORION_FILTER = { floor: null, area: null };
+const ORION_FILTER = { floor: null, area: null, cat: null };
 const orionSetFilter = (f) => {
 ORION_FILTER.floor = f.floor || null;
 ORION_FILTER.area = f.area || null;
+ORION_FILTER.cat = f.cat || null;
 window.dispatchEvent(new CustomEvent('orion-filter', { detail: { ...ORION_FILTER } }));
 };
 const orionCandidates = (cfg) => {
@@ -759,7 +760,8 @@ if (this._onFilter) window.removeEventListener('orion-filter', this._onFilter);
 _filter() {
 if (!this._hass || !this._cand) return;
 const ids = this._cand.filter((id) => (this._hass.entities && this._hass.entities[id]) || this._hass.states[id]);
-const hide = !orionMatch(this._hass, ids);
+const c = this._config.category;
+const hide = !orionMatch(this._hass, ids) || !!(ORION_FILTER.cat && c && c !== ORION_FILTER.cat);
 if (hide === this.hidden) return;
 this.hidden = hide;
 this.dispatchEvent(new Event('card-visibility-changed'));
@@ -794,7 +796,7 @@ this.style.filter = away ? 'saturate(.4)' : '';
 }
 }
 customElements.define('orion-glow-card', OrionGlowCard);
-const FILTER_STYLE = ':host{display:block}.row{display:flex;flex-wrap:wrap;gap:10px}.rooms{margin-top:10px;padding:10px;border-radius:14px;background:#0f1f33aa;border:1px solid #2e4a66}.chip{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 16px;border-radius:12px;border:1px solid #3c5870;background:linear-gradient(160deg,#18304a,#10202f);color:#cfe0f2;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 0 10px #3fa8e026;transition:box-shadow .2s,border-color .2s}.chip ha-icon{--mdc-icon-size:20px;color:#5fe3e3}.chip:hover{border-color:#5fe3e3aa}.chip.on{border-color:#5fe3e3;color:#fff;background:linear-gradient(160deg,#164a5a,#0f2233);box-shadow:0 0 18px #5fe3e399,0 0 3px #5fe3e3,inset 0 0 14px #5fe3e333}.chip.sm{height:36px;font-size:13px;padding:0 12px}.chip.sm ha-icon{--mdc-icon-size:18px;color:#f5b335}.chip:focus-visible{outline:2px solid #5fe3e3;outline-offset:2px}.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}.top>.row{flex:1 1 auto}.badges{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-left:auto}.badges:empty{display:none}';
+const FILTER_STYLE = ':host{display:block}.row{display:flex;flex-wrap:wrap;gap:10px}.rooms{margin-top:10px;padding:10px;border-radius:14px;background:#0f1f33aa;border:1px solid #2e4a66}.chip{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 16px;border-radius:12px;border:1px solid #3c5870;background:linear-gradient(160deg,#18304a,#10202f);color:#cfe0f2;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 0 10px #3fa8e026;transition:box-shadow .2s,border-color .2s}.chip ha-icon{--mdc-icon-size:20px;color:#5fe3e3}.chip:hover{border-color:#5fe3e3aa}.chip.on{border-color:#5fe3e3;color:#fff;background:linear-gradient(160deg,#164a5a,#0f2233);box-shadow:0 0 18px #5fe3e399,0 0 3px #5fe3e3,inset 0 0 14px #5fe3e333}.chip.sm{height:36px;font-size:13px;padding:0 12px}.chip.sm ha-icon{--mdc-icon-size:18px;color:#f5b335}.chip:focus-visible{outline:2px solid #5fe3e3;outline-offset:2px}.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}.top>.row{flex:1 1 auto}.badges{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-left:auto}.badges:empty{display:none}.sep{width:1px;align-self:stretch;margin:4px 2px;background:#3c5870}.chip.cat ha-icon{color:#f5b335}.chip.cat.on{border-color:#f5b335;box-shadow:0 0 18px #f5b33599,0 0 3px #f5b335,inset 0 0 14px #f5b33333;background:linear-gradient(160deg,#4a3a16,#1f1a10)}';
 class OrionFilterCard extends HTMLElement {
 constructor() {
 super();
@@ -804,10 +806,12 @@ const b = e.composedPath().find((n) => n.dataset && n.dataset.k);
 if (!b) return;
 const k = b.dataset.k;
 const id = b.dataset.id || null;
+const cat = ORION_FILTER.cat;
 if (k === 'all') orionSetFilter({});
-else if (k === 'floor') orionSetFilter(ORION_FILTER.floor === id && !ORION_FILTER.area ? {} : { floor: id });
-else if (k === 'floorall') orionSetFilter({ floor: ORION_FILTER.floor });
-else orionSetFilter(ORION_FILTER.area === id ? { floor: ORION_FILTER.floor } : { floor: ORION_FILTER.floor, area: id });
+else if (k === 'cat') orionSetFilter({ floor: ORION_FILTER.floor, area: ORION_FILTER.area, cat: cat === id ? null : id });
+else if (k === 'floor') orionSetFilter(ORION_FILTER.floor === id && !ORION_FILTER.area ? { cat } : { floor: id, cat });
+else if (k === 'floorall') orionSetFilter({ floor: ORION_FILTER.floor, cat });
+else orionSetFilter(ORION_FILTER.area === id ? { floor: ORION_FILTER.floor, cat } : { floor: ORION_FILTER.floor, area: id, cat });
 });
 this._onFilter = () => this._render();
 }
@@ -837,8 +841,10 @@ if (!h || !this._config) return;
 const f = ORION_FILTER;
 const chip = (k, id, name, ic, on, small) => `<button class="chip${on ? ' on' : ''}${small ? ' sm' : ''}" data-k="${k}" data-id="${esc(id || '')}" aria-pressed="${on}"><ha-icon icon="${esc(ic)}"></ha-icon><span>${esc(name)}</span></button>`;
 const floors = Object.values(h.floors || {}).sort((a, b) => (b.level ?? 0) - (a.level ?? 0));
-let html = chip('all', '', this._config.all_label || 'Όλα', 'mdi:home-city', !f.floor && !f.area);
+let html = chip('all', '', this._config.all_label || 'Όλα', 'mdi:home-city', !f.floor && !f.area && !f.cat);
 html += floors.map((fl) => chip('floor', fl.floor_id, fl.name, fl.icon || 'mdi:floor-plan', f.floor === fl.floor_id)).join('');
+const cats = this._config.categories || [];
+if (cats.length) html += `<span class="sep"></span>${cats.map((c) => chip('cat', c.id, c.name, c.icon || 'mdi:shape', f.cat === c.id).replace('class="chip', 'class="chip cat')).join('')}`;
 let rooms = '';
 if (f.floor) {
 const areas = Object.values(h.areas || {}).filter((a) => a.floor_id === f.floor).sort((a, b) => String(a.name).localeCompare(String(b.name), 'el'));
