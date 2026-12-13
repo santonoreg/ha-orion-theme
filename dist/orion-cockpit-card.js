@@ -794,7 +794,7 @@ this.style.filter = away ? 'saturate(.4)' : '';
 }
 }
 customElements.define('orion-glow-card', OrionGlowCard);
-const FILTER_STYLE = ':host{display:block}.row{display:flex;flex-wrap:wrap;gap:10px}.rooms{margin-top:10px;padding:10px;border-radius:14px;background:#0f1f33aa;border:1px solid #2e4a66}.chip{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 16px;border-radius:12px;border:1px solid #3c5870;background:linear-gradient(160deg,#18304a,#10202f);color:#cfe0f2;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 0 10px #3fa8e026;transition:box-shadow .2s,border-color .2s}.chip ha-icon{--mdc-icon-size:20px;color:#5fe3e3}.chip:hover{border-color:#5fe3e3aa}.chip.on{border-color:#5fe3e3;color:#fff;background:linear-gradient(160deg,#164a5a,#0f2233);box-shadow:0 0 18px #5fe3e399,0 0 3px #5fe3e3,inset 0 0 14px #5fe3e333}.chip.sm{height:36px;font-size:13px;padding:0 12px}.chip.sm ha-icon{--mdc-icon-size:18px;color:#f5b335}.chip:focus-visible{outline:2px solid #5fe3e3;outline-offset:2px}';
+const FILTER_STYLE = ':host{display:block}.row{display:flex;flex-wrap:wrap;gap:10px}.rooms{margin-top:10px;padding:10px;border-radius:14px;background:#0f1f33aa;border:1px solid #2e4a66}.chip{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 16px;border-radius:12px;border:1px solid #3c5870;background:linear-gradient(160deg,#18304a,#10202f);color:#cfe0f2;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 0 10px #3fa8e026;transition:box-shadow .2s,border-color .2s}.chip ha-icon{--mdc-icon-size:20px;color:#5fe3e3}.chip:hover{border-color:#5fe3e3aa}.chip.on{border-color:#5fe3e3;color:#fff;background:linear-gradient(160deg,#164a5a,#0f2233);box-shadow:0 0 18px #5fe3e399,0 0 3px #5fe3e3,inset 0 0 14px #5fe3e333}.chip.sm{height:36px;font-size:13px;padding:0 12px}.chip.sm ha-icon{--mdc-icon-size:18px;color:#f5b335}.chip:focus-visible{outline:2px solid #5fe3e3;outline-offset:2px}.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}.top>.row{flex:1 1 auto}.badges{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-left:auto}.badges:empty{display:none}';
 class OrionFilterCard extends HTMLElement {
 constructor() {
 super();
@@ -811,7 +811,10 @@ else orionSetFilter(ORION_FILTER.area === id ? { floor: ORION_FILTER.floor } : {
 });
 this._onFilter = () => this._render();
 }
-setConfig(config) { this._config = config || {}; }
+setConfig(config) {
+this._config = config || {};
+this._bEls = null;
+}
 getCardSize() { return 2; }
 getGridOptions() { return { columns: 'full', rows: 'auto' }; }
 connectedCallback() {
@@ -821,6 +824,7 @@ this._render();
 disconnectedCallback() { window.removeEventListener('orion-filter', this._onFilter); }
 set hass(hass) {
 this._hass = hass;
+(this._bEls || []).forEach((b) => { b.hass = hass; });
 const sig = JSON.stringify([hass.floors, hass.areas]);
 if (sig !== this._sig) {
 this._sig = sig;
@@ -840,7 +844,19 @@ if (f.floor) {
 const areas = Object.values(h.areas || {}).filter((a) => a.floor_id === f.floor).sort((a, b) => String(a.name).localeCompare(String(b.name), 'el'));
 rooms = `<div class="row rooms">${chip('floorall', '', 'Όλος ο όροφος', 'mdi:select-all', !f.area, true)}${areas.map((a) => chip('area', a.area_id, a.name, a.icon || 'mdi:door', f.area === a.area_id, true)).join('')}</div>`;
 }
-this.shadowRoot.innerHTML = `<style>${FILTER_STYLE}</style><div class="row">${html}</div>${rooms}`;
+this.shadowRoot.innerHTML = `<style>${FILTER_STYLE}</style><div class="top"><div class="row">${html}</div><div class="badges"></div></div>${rooms}`;
+if (!this._bEls) {
+this._bEls = (this._config.badges || []).map((bc) => {
+const el = document.createElement('orion-badge');
+el.setConfig(bc);
+return el;
+});
+}
+const slot = this.shadowRoot.querySelector('.badges');
+this._bEls.forEach((el) => {
+el.hass = h;
+slot.appendChild(el);
+});
 }
 }
 customElements.define('orion-filter-card', OrionFilterCard);

@@ -73,3 +73,5 @@ badges:
     name: Νίκη
     presence: [device_tracker.samsung_a34_nikes]
 ```
+
+`orion-filter-card` also takes `badges:` (a list of `orion-badge` configs, without `type`) and shows them on the right of the floor row.
