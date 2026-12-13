@@ -673,6 +673,32 @@ ${on ? `<defs><linearGradient id="mbw" x1="0" y1="0" x2="1" y2="1"><stop offset=
 <rect x="22" y="118" width="176" height="8" rx="4" fill="#c3c9d1" stroke="#a9b0ba" stroke-width="1"/>
 <rect x="96" y="118" width="28" height="3" rx="1.5" fill="#a9b0ba"/>
 </svg>`;
+} else if (p.variant === 'fan') {
+const fs = p.fan ? this._s(p.fan) : null;
+const spin = !!fs && fs.state === 'on';
+const pct = fs && Number.isFinite(parseFloat(fs.attributes.percentage)) ? parseFloat(fs.attributes.percentage) : null;
+glow = C.teal;
+if (fs) {
+act = spin;
+line = `${p.short || 'Ανεμιστήρας'}: ${bad(fs) ? 'Μη διαθέσιμος' : spin ? 'Σε λειτουργία' : 'Κλειστός'}`;
+sub = spin ? [pct !== null ? `Ταχύτητα ${Math.round(pct)}%` : '', fs.attributes.preset_mode || '', fs.attributes.oscillating ? 'Περιστροφή' : ''].filter(Boolean).join(' · ') : on ? 'Σε αναμονή' : sub;
+if (spin && pct !== null) k2 = ['ΤΑΧΥΤΗΤΑ', `${Math.round(pct)}%`, C.teal];
+} else {
+line = `${p.short || 'Ανεμιστήρας'}: ${off ? 'Μη διαθέσιμος' : on ? 'Συνδεδεμένος' : 'Εκτός δικτύου'}`;
+}
+const blades = Array.from({ length: 5 }, (_, i) => `<ellipse cx="110" cy="42" rx="9" ry="20" transform="rotate(${i * 72} 110 62)"/>`).join('');
+const dur = spin ? (pct ? Math.max(0.25, 1.6 - pct / 80) : 0.8) : 0;
+art = `<svg class="machine" viewBox="0 0 220 180" aria-hidden="true">
+<ellipse cx="110" cy="164" rx="48" ry="9" fill="${C.teal}" opacity="${act || on ? 0.22 : 0.08}"/>
+<ellipse cx="110" cy="158" rx="38" ry="8" fill="#e6eaef" stroke="#c3cad3" stroke-width="1.5"/>
+<rect x="106" y="96" width="8" height="62" rx="3" fill="#eef1f5" stroke="#c9cfd8"/>
+<circle cx="110" cy="62" r="46" fill="#f3f5f8" stroke="#cfd6df" stroke-width="3"/>
+<circle cx="110" cy="62" r="40" fill="#e3e8ee"/>
+<g fill="${spin ? '#b8c8d6' : '#c9d2dc'}" opacity=".95">${dur ? `<g style="transform-origin:110px 62px;animation:orion-rot ${dur.toFixed(2)}s linear infinite">${blades}</g>` : blades}</g>
+<g fill="none" stroke="#cfd6df" stroke-width="1" opacity=".9"><circle cx="110" cy="62" r="30"/><circle cx="110" cy="62" r="20"/></g>
+<circle cx="110" cy="62" r="8" fill="#f7f9fb" stroke="#c3cad3"/>
+<circle cx="110" cy="62" r="2.4" fill="${act || (on && !fs) ? C.teal : '#9aa6b4'}" style="${act ? `filter:drop-shadow(0 0 4px ${C.teal})` : ''}"/>
+</svg>`;
 }
 } else {
 const on = !off && main.state === 'on';
@@ -842,6 +868,7 @@ h3{margin:0;font-size:13.5px;font-weight:800;letter-spacing:.04em}
 .net .nb{grid-column:1/-1;height:5px;border-radius:3px;background:#24405f;overflow:hidden}
 .net .nb i{display:block;height:100%;border-radius:3px;transition:width .6s}
 .machine .blink{animation:orion-blink 1.4s steps(2,end) infinite}
+@keyframes orion-rot{to{transform:rotate(360deg)}}
 @keyframes orion-blink{50%{opacity:.2}}
 .status{transition:border-color .3s,box-shadow .3s,background .3s,opacity .3s}
 .status.live{border-color:var(--lc);background:linear-gradient(90deg,color-mix(in srgb,var(--lc) 24%,#10203a),#10203a 75%);box-shadow:0 0 18px color-mix(in srgb,var(--lc) 45%,transparent),inset 0 0 14px color-mix(in srgb,var(--lc) 22%,transparent)}
