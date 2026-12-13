@@ -557,6 +557,38 @@ window.customCards.push({ type: 'orion-cockpit-card', name: 'Orion Cockpit', des
 const GLOW_COLORS = { amber: '#f5b335', yellow: '#ffe066', orange: '#ffa94d', 'deep-orange': '#ff8a50', red: '#ff6b7a', pink: '#ff8fc8', purple: '#c49bff', 'deep-purple': '#b39dff', indigo: '#8c9eff', blue: '#4cc2ff', 'light-blue': '#7fd4ff', cyan: '#5fe3e3', teal: '#3ddcae', green: '#3ddcae', 'light-green': '#9be37a', lime: '#d4ec6b' };
 const GLOW_DOMAIN = { light: '#f5b335', person: '#3ddcae', device_tracker: '#3ddcae', switch: '#5fe3e3', input_boolean: '#5fe3e3', fan: '#3ddcae', script: '#c49bff', media_player: '#4cc2ff', siren: '#ff6b7a', camera: '#4cc2ff' };
 const GLOW_ON = ['on', 'home', 'open', 'opening', 'playing', 'running', 'cleaning', 'heat', 'cool', 'heat_cool', 'unlocked', 'active', 'printing', 'recording', 'streaming'];
+const ORION_FILTER = { floor: null, area: null };
+const orionSetFilter = (f) => {
+ORION_FILTER.floor = f.floor || null;
+ORION_FILTER.area = f.area || null;
+window.dispatchEvent(new CustomEvent('orion-filter', { detail: { ...ORION_FILTER } }));
+};
+const orionCandidates = (cfg) => {
+const out = new Set();
+const walk = (v) => {
+if (typeof v === 'string') { if (/^[a-z_]+\.[a-z0-9_]+$/.test(v)) out.add(v); }
+else if (Array.isArray(v)) v.forEach(walk);
+else if (v && typeof v === 'object') Object.values(v).forEach(walk);
+};
+walk(cfg);
+return [...out];
+};
+const orionAreaOf = (hass, id) => {
+const e = hass.entities && hass.entities[id];
+if (!e) return null;
+const d = e.device_id && hass.devices ? hass.devices[e.device_id] : null;
+return e.area_id || (d && d.area_id) || null;
+};
+const orionMatch = (hass, ids) => {
+if (!ORION_FILTER.floor && !ORION_FILTER.area) return true;
+if (!ids.length) return true;
+return ids.some((id) => {
+const a = orionAreaOf(hass, id);
+if (!a) return true;
+if (ORION_FILTER.area) return a === ORION_FILTER.area;
+return !!(hass.areas && hass.areas[a] && hass.areas[a].floor_id === ORION_FILTER.floor);
+});
+};
 class OrionGlowCard extends HTMLElement {
 setConfig(config) {
 if (!config || !config.card) throw new Error('orion-glow-card: "card" is required');
@@ -566,6 +598,8 @@ this.style.height = '100%';
 this.style.transition = 'opacity .3s';
 this._card = null;
 this._sig = null;
+this.connectedWhileHidden = true;
+this._cand = orionCandidates(config.filter_entities || config.card);
 this._make();
 }
 async _make() {
@@ -585,11 +619,14 @@ if (this._hass) el.hass = this._hass;
 this._card = el;
 this.replaceChildren(el);
 this._paint();
+this._filter();
+this.dispatchEvent(new Event('ll-upgrade'));
 }
 set hass(hass) {
 this._hass = hass;
 if (this._card) this._card.hass = hass;
 this._paint();
+this._filter();
 }
 set layout(v) {
 this._layout = v;
@@ -599,8 +636,30 @@ set preview(v) {
 this._preview = v;
 if (this._card) this._card.preview = v;
 }
+connectedCallback() {
+if (!this._onFilter) this._onFilter = () => this._filter();
+window.addEventListener('orion-filter', this._onFilter);
+this._filter();
+}
+disconnectedCallback() {
+if (this._onFilter) window.removeEventListener('orion-filter', this._onFilter);
+}
+_filter() {
+if (!this._hass || !this._cand) return;
+const ids = this._cand.filter((id) => (this._hass.entities && this._hass.entities[id]) || this._hass.states[id]);
+const hide = !orionMatch(this._hass, ids);
+if (hide === this.hidden) return;
+this.hidden = hide;
+this.dispatchEvent(new Event('card-visibility-changed'));
+}
+_fallbackGrid() {
+const t = this._config && this._config.card ? String(this._config.card.type || '') : '';
+if (t === 'heading') return { columns: 'full', rows: 'auto', min_columns: 3 };
+if (/graph|map|picture|calendar|orion-device|orion-flow/.test(t)) return { columns: 'full' };
+return { columns: 6, rows: 1 };
+}
 getCardSize() { return this._card && this._card.getCardSize ? this._card.getCardSize() : 1; }
-getGridOptions() { return this._card && this._card.getGridOptions ? this._card.getGridOptions() : { columns: 6, rows: 1 }; }
+getGridOptions() { return this._card && this._card.getGridOptions ? this._card.getGridOptions() : this._fallbackGrid(); }
 _paint() {
 if (!this._hass || !this._config) return;
 const id = this._config.entity || this._config.card.entity;
@@ -623,4 +682,55 @@ this.style.filter = away ? 'saturate(.4)' : '';
 }
 }
 customElements.define('orion-glow-card', OrionGlowCard);
+const FILTER_STYLE = ':host{display:block}.row{display:flex;flex-wrap:wrap;gap:10px}.rooms{margin-top:10px;padding:10px;border-radius:14px;background:#0f1f33aa;border:1px solid #2e4a66}.chip{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 16px;border-radius:12px;border:1px solid #3c5870;background:linear-gradient(160deg,#18304a,#10202f);color:#cfe0f2;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 0 10px #3fa8e026;transition:box-shadow .2s,border-color .2s}.chip ha-icon{--mdc-icon-size:20px;color:#5fe3e3}.chip:hover{border-color:#5fe3e3aa}.chip.on{border-color:#5fe3e3;color:#fff;background:linear-gradient(160deg,#164a5a,#0f2233);box-shadow:0 0 18px #5fe3e399,0 0 3px #5fe3e3,inset 0 0 14px #5fe3e333}.chip.sm{height:36px;font-size:13px;padding:0 12px}.chip.sm ha-icon{--mdc-icon-size:18px;color:#f5b335}.chip:focus-visible{outline:2px solid #5fe3e3;outline-offset:2px}';
+class OrionFilterCard extends HTMLElement {
+constructor() {
+super();
+this.attachShadow({ mode: 'open' });
+this.shadowRoot.addEventListener('click', (e) => {
+const b = e.composedPath().find((n) => n.dataset && n.dataset.k);
+if (!b) return;
+const k = b.dataset.k;
+const id = b.dataset.id || null;
+if (k === 'all') orionSetFilter({});
+else if (k === 'floor') orionSetFilter(ORION_FILTER.floor === id && !ORION_FILTER.area ? {} : { floor: id });
+else if (k === 'floorall') orionSetFilter({ floor: ORION_FILTER.floor });
+else orionSetFilter(ORION_FILTER.area === id ? { floor: ORION_FILTER.floor } : { floor: ORION_FILTER.floor, area: id });
+});
+this._onFilter = () => this._render();
+}
+setConfig(config) { this._config = config || {}; }
+getCardSize() { return 2; }
+getGridOptions() { return { columns: 'full', rows: 'auto' }; }
+connectedCallback() {
+window.addEventListener('orion-filter', this._onFilter);
+this._render();
+}
+disconnectedCallback() { window.removeEventListener('orion-filter', this._onFilter); }
+set hass(hass) {
+this._hass = hass;
+const sig = JSON.stringify([hass.floors, hass.areas]);
+if (sig !== this._sig) {
+this._sig = sig;
+this._render();
+}
+}
+_render() {
+const h = this._hass;
+if (!h || !this._config) return;
+const f = ORION_FILTER;
+const chip = (k, id, name, ic, on, small) => `<button class="chip${on ? ' on' : ''}${small ? ' sm' : ''}" data-k="${k}" data-id="${esc(id || '')}" aria-pressed="${on}"><ha-icon icon="${esc(ic)}"></ha-icon><span>${esc(name)}</span></button>`;
+const floors = Object.values(h.floors || {}).sort((a, b) => (b.level ?? 0) - (a.level ?? 0));
+let html = chip('all', '', this._config.all_label || 'Όλα', 'mdi:home-city', !f.floor && !f.area);
+html += floors.map((fl) => chip('floor', fl.floor_id, fl.name, fl.icon || 'mdi:floor-plan', f.floor === fl.floor_id)).join('');
+let rooms = '';
+if (f.floor) {
+const areas = Object.values(h.areas || {}).filter((a) => a.floor_id === f.floor).sort((a, b) => String(a.name).localeCompare(String(b.name), 'el'));
+rooms = `<div class="row rooms">${chip('floorall', '', 'Όλος ο όροφος', 'mdi:select-all', !f.area, true)}${areas.map((a) => chip('area', a.area_id, a.name, a.icon || 'mdi:door', f.area === a.area_id, true)).join('')}</div>`;
+}
+this.shadowRoot.innerHTML = `<style>${FILTER_STYLE}</style><div class="row">${html}</div>${rooms}`;
+}
+}
+customElements.define('orion-filter-card', OrionFilterCard);
+window.customCards.push({ type: 'orion-filter-card', name: 'Orion Filter', description: 'Floor and room filter for the cards wrapped in orion-glow-card' });
 window.customCards.push({ type: 'orion-glow-card', name: 'Orion Glow', description: 'Wraps any card and makes it glow while its entity is active' });

@@ -13,6 +13,7 @@ Made for energy and home dashboards. Pairs with [Fluvy](https://github.com/acost
 | `dist/orion-cockpit-card.js` | The cockpit card: welcome, people, stats, tabs, devices, glowing energy-flow ring, 3D printer, hourly power bars. No dependencies; styled on its own. |
 | `examples/orion-device-cards.yaml` | `orion-device-card` (3D printer, washing machine, air purifier) and `orion-flow-card` (live energy flow) for sections views. |
 | `orion-glow-card` (in the same file) | Wraps any card (e.g. a tile) and gives it a coloured border and glow while its entity is on / home; people away are dimmed. `{type: custom:orion-glow-card, card: {type: tile, entity: light.x}}` |
+| `orion-filter-card` (in the same file) | Floor chips, and the rooms of the chosen floor. Cards wrapped in `orion-glow-card` hide when none of their entities is on that floor / in that room (entities with no area always show). |
 | `examples/orion-cockpit-card.yaml` | A panel view using that card (the look of the original mock-up). |
 | `hacs.json` | HACS metadata. |
 
