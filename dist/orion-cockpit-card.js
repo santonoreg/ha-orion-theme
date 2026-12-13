@@ -521,6 +521,16 @@ ${on ? `<text x="104" y="92" text-anchor="middle" font-size="5.5" font-weight="7
 <text x="104" y="114" text-anchor="middle" font-size="4.8" fill="#cfe0ff">CPU ${cpu === null ? '—' : Math.round(cpu)}%</text>
 <text x="104" y="121" text-anchor="middle" font-size="4.8" fill="#cfe0ff">RAM ${ram === null ? '—' : Math.round(ram)}%</text>` : ''}
 </svg>`;
+} else if (p.variant === 'hub') {
+const ring = on ? C.cyan : '#b6bfca';
+glow = C.cyan;
+art = `<svg class="machine" viewBox="0 0 220 180" aria-hidden="true">
+<ellipse cx="110" cy="146" rx="86" ry="10" fill="${C.cyan}" opacity="${on ? 0.22 : 0.08}"/>
+<path d="M34 104 L110 136 L186 104 L186 116 L110 148 L34 116 Z" fill="#c7cdd6" stroke="#c7cdd6" stroke-width="10" stroke-linejoin="round"/>
+<path d="M110 72 L186 104 L110 136 L34 104 Z" fill="#eef1f5" stroke="#eef1f5" stroke-width="12" stroke-linejoin="round"/>
+<path d="M110 72 L186 104 L110 136 L34 104 Z" fill="none" stroke="#d5dbe3" stroke-width="1"/>
+<ellipse cx="110" cy="104" rx="36" ry="15" fill="none" stroke="${ring}" stroke-width="${on ? 3 : 2}" style="${on ? `filter:drop-shadow(0 0 6px ${C.cyan})` : ''}"/>
+</svg>`;
 }
 } else {
 const on = !off && main.state === 'on';
