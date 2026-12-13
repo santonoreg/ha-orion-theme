@@ -281,11 +281,17 @@ class OrionCockpitCard extends HTMLElement {
       <div class="kv"><span>ΠΡΟΟΔΟΣ: <b>${progress === null || off ? '—' : this._fmt(progress) + '%'}</b></span>
         <span>ΑΠΟΜΕΝΕΙ: <b class="blue">${off ? '—' : esc(this._val(p.remaining, 1))}</b></span></div>
       <div class="status" tabindex="0" data-entity="${esc(p.status)}"><span class="spin${off ? ' still' : ''}" style="--p:${off || progress === null ? 0 : progress}%"></span>
-        <span><b>${esc(p.short || 'Εκτυπωτής')}: ${esc(off ? 'Εκτός λειτουργίας' : this._text(p.status))}</b><small>${esc(off ? 'Άναψέ τον για ζωντανά στοιχεία' : temps)}</small></span></div>
+        <span><b>${esc(p.short || 'Εκτυπωτής')}: ${esc(off ? 'Εκτός λειτουργίας' : this._text(p.status))}</b><small>${esc(off ? 'Άναψέ τον για ζωντανά στοιχεία' : temps)}</small></span>${this._areaTag({ ...p, entity: p.status })}</div>
     </section>`;
   }
 
-  _hero(p) {
+  _areaTag(p) {
+if (!this._hass || p.show_area === false) return '';
+const id = orionAreaOf(this._hass, p.entity || p.status);
+const a = p.area_name || (id && this._hass.areas && this._hass.areas[id] ? this._hass.areas[id].name : '');
+return a ? `<em class="area">${esc(a)}</em>` : '';
+}
+_hero(p) {
 const main = this._s(p.entity);
 const conn = p.connection ? this._s(p.connection) : null;
 const off = bad(main) || (conn && conn.state === 'off');
@@ -439,7 +445,7 @@ ${air}
 return `<section class="panel hero" style="--g:${glow}"><h2>${esc(p.name || '')}</h2>
 <div class="art" tabindex="0" data-entity="${esc(p.entity)}">${art}</div>
 <div class="kv"><span>${esc(k1[0])}: <b style="color:${k1[2]}">${esc(k1[1])}</b></span><span>${esc(k2[0])}: <b style="color:${k2[2]}">${esc(k2[1])}</b></span></div>
-<div class="status" tabindex="0" data-entity="${esc(p.entity)}">${ring}<span><b>${esc(line)}</b><small>${esc(sub)}</small></span></div>
+<div class="status" tabindex="0" data-entity="${esc(p.entity)}">${ring}<span><b>${esc(line)}</b><small>${esc(sub)}</small></span>${this._areaTag(p)}</div>
 </section>`;
 }
 _power() {
@@ -567,6 +573,8 @@ h3{margin:0;font-size:13.5px;font-weight:800;letter-spacing:.04em}
 @keyframes wave{to{transform:translateX(-28px)}}
 .air path{animation:rise 2.4s ease-in-out infinite;opacity:0}
 @keyframes rise{0%{transform:translateY(8px);opacity:0}40%{opacity:.9}100%{transform:translateY(-12px);opacity:0}}
+.status > span:not(.spin){min-width:0;flex:1}
+.status .area{align-self:flex-end;font-style:normal;font-size:11px;color:#7f91aa;white-space:nowrap;padding-left:8px;margin-bottom:-4px}
 .sheet{animation:feed 2.4s ease-in-out infinite}
 @keyframes feed{0%{transform:scaleY(.05)}70%,100%{transform:scaleY(1)}}
 @media (prefers-reduced-motion:reduce){.pulse,.drum,.wave,.air path,.spin.busy,.sheet{animation:none}.air path{opacity:.6}}
