@@ -41,6 +41,7 @@ class OrionCockpitCard extends HTMLElement {
 
   set hass(hass) {
     this._hass = hass;
+    if (this._pop) this._fillPop();
     const sig = this._watched().map((id) => { const s = hass.states[id]; return s ? `${s.state}|${s.last_updated}` : '-'; }).join(';');
     if (sig !== this._sig) { this._sig = sig; this._render(); }
     if (!this._hoursAt || Date.now() - this._hoursAt > 300000) this._loadHours();
@@ -124,11 +125,101 @@ class OrionCockpitCard extends HTMLElement {
     this._render();
   }
 
+  _openPop(dev) {
+    this._closePop();
+    const host = document.createElement('div');
+    host.style.cssText = 'position:fixed;inset:0;z-index:9999';
+    const root = host.attachShadow({ mode: 'open' });
+    root.addEventListener('click', (e) => {
+      const el = e.composedPath().find((n) => n.dataset && (n.dataset.close || n.dataset.ent || n.dataset.tog || n.dataset.nav));
+      if (!el) return;
+      if (el.dataset.close) {
+        if (el.dataset.close === 'x' || e.target === el) this._closePop();
+        return;
+      }
+      if (el.dataset.tog) {
+        this._hass.callService('homeassistant', 'toggle', { entity_id: el.dataset.tog });
+        return;
+      }
+      this._closePop();
+      if (el.dataset.nav) {
+        history.pushState(null, '', el.dataset.nav);
+        window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } }));
+        return;
+      }
+      this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: el.dataset.ent }, bubbles: true, composed: true }));
+    });
+    this._popKey = (e) => { if (e.key === 'Escape') this._closePop(); };
+    window.addEventListener('keydown', this._popKey);
+    document.body.appendChild(host);
+    this._pop = { host, root, dev, sig: null };
+    this._fillPop();
+  }
+
+  _closePop() {
+    if (!this._pop) return;
+    this._pop.host.remove();
+    window.removeEventListener('keydown', this._popKey);
+    this._pop = null;
+  }
+
+  _fillPop() {
+    const p = this._pop;
+    const h = this._hass;
+    if (!p || !h) return;
+    const d = (h.devices || {})[p.dev] || {};
+    const title = d.name_by_user || d.name || '';
+    const ents = Object.entries(h.entities || {}).filter(([id, e]) => e.device_id === p.dev && !e.hidden && h.states[id]).map(([id, e]) => ({ ...e, entity_id: id }));
+    const sig = ents.map((e) => `${e.entity_id}:${h.states[e.entity_id].state}`).join('|');
+    if (sig === p.sig) return;
+    p.sig = sig;
+    ents.sort((a, b) => (a.entity_category ? 1 : 0) - (b.entity_category ? 1 : 0) || a.entity_id.localeCompare(b.entity_id));
+    const TOG = ['switch', 'light', 'fan', 'input_boolean', 'siren'];
+    const ON = ['on', 'open', 'home', 'playing', 'active', 'running'];
+    const rows = ents.map((e) => {
+      const s = h.states[e.entity_id];
+      const dom = e.entity_id.split('.')[0];
+      let name = s.attributes.friendly_name || e.entity_id;
+      [title, d.name].filter(Boolean).forEach((t) => { if (name.startsWith(t) && name.length > t.length) name = name.slice(t.length).trim(); });
+      const txt = h.formatEntityState ? h.formatEntityState(s) : s.state;
+      const on = ON.includes(s.state);
+      const tog = TOG.includes(dom) && !bad(s) ? `<button class="tog${on ? ' on' : ''}" data-tog="${esc(e.entity_id)}" aria-label="${esc(name)}"><i></i></button>` : `<b class="${on ? 'on' : ''}">${esc(txt)}</b>`;
+      return `<div class="row${e.entity_category ? ' diag' : ''}" tabindex="0" data-ent="${esc(e.entity_id)}"><ha-state-icon data-sid="${esc(e.entity_id)}" class="${on ? 'on' : ''}"></ha-state-icon><span>${esc(name.charAt(0).toUpperCase() + name.slice(1))}</span>${tog}</div>`;
+    }).join('');
+    p.root.innerHTML = `<style>
+.bg{position:fixed;inset:0;background:rgba(5,10,20,.62);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;font-family:var(--ha-font-family-body,Roboto,sans-serif)}
+.pan{width:min(460px,92vw);max-height:82vh;overflow:auto;background:linear-gradient(160deg,#1d2a40,#141d2e);border:1px solid rgba(95,227,227,.45);border-radius:20px;box-shadow:0 0 28px rgba(95,227,227,.28),0 18px 50px rgba(0,0,0,.55);padding:18px 18px 12px;color:#dbe7f5}
+.hd{display:flex;align-items:center;gap:10px;margin:0 2px 12px}
+.hd h3{flex:1;margin:0;font-size:17px;letter-spacing:.04em;color:#fff;text-shadow:0 0 12px rgba(95,227,227,.5)}
+.x{background:none;border:1px solid #33465f;border-radius:50%;width:32px;height:32px;color:#93a9c4;font-size:18px;cursor:pointer}
+.row{display:grid;grid-template-columns:28px 1fr auto;align-items:center;gap:12px;padding:10px 12px;margin:6px 0;border-radius:12px;background:#121b2b;border:1px solid #24344d;cursor:pointer;transition:border-color .2s,box-shadow .2s}
+.row:hover,.row:focus-visible{border-color:#5fe3e3;box-shadow:0 0 12px rgba(95,227,227,.25);outline:none}
+.row.diag{opacity:.7}
+.row span{font-size:14px}
+.row b{font-size:14px;color:#9fb2c9;white-space:nowrap}
+.row b.on{color:#5fe3e3}
+ha-state-icon{color:#7f91aa;--mdc-icon-size:22px}
+ha-state-icon.on{color:#5fe3e3;filter:drop-shadow(0 0 4px #5fe3e3)}
+.tog{width:44px;height:24px;border-radius:12px;border:1px solid #3c5870;background:#0c1626;position:relative;cursor:pointer;padding:0}
+.tog i{position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#7f91aa;transition:left .2s,background .2s}
+.tog.on{border-color:#5fe3e3;box-shadow:0 0 10px rgba(95,227,227,.45)}
+.tog.on i{left:23px;background:#5fe3e3}
+.ft{display:block;width:100%;margin-top:10px;padding:10px;border-radius:12px;border:1px dashed #33465f;background:none;color:#93a9c4;font-size:13px;cursor:pointer}
+.ft:hover{color:#fff;border-color:#5fe3e3}
+</style><div class="bg" data-close="bg"><div class="pan" role="dialog" aria-label="${esc(title)}"><div class="hd"><h3>${esc(title)}</h3><button class="x" data-close="x" aria-label="Κλείσιμο">✕</button></div>${rows || '<p>Δεν βρέθηκαν στοιχεία.</p>'}<button class="ft" data-nav="/config/devices/device/${esc(p.dev)}">Όλες οι ρυθμίσεις της συσκευής →</button></div></div>`;
+    p.root.querySelectorAll('ha-state-icon').forEach((el) => {
+      el.hass = h;
+      el.stateObj = h.states[el.dataset.sid];
+    });
+  }
+
   _click(e) {
-    const el = e.composedPath().find((n) => n.dataset && (n.dataset.entity || n.dataset.path));
+    const el = e.composedPath().find((n) => n.dataset && (n.dataset.entity || n.dataset.path || n.dataset.popup));
     if (!el) return;
-    const { entity, path, toggle } = el.dataset;
-    if (path) {
+    const { entity, path, toggle, popup } = el.dataset;
+    if (popup) {
+      this._openPop(popup);
+    } else if (path) {
       history.pushState(null, '', path);
       window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } }));
     } else if (toggle) {
@@ -614,7 +705,7 @@ ${air}
 </svg>`;
 }
 return `<section class="panel hero" style="--g:${glow}"><h2>${esc(p.name || '')}</h2>
-<div class="art" tabindex="0" ${p.device ? `data-path="/config/devices/device/${esc(p.device)}"` : `data-entity="${esc(p.entity)}"`}>${art}</div>
+<div class="art" tabindex="0" ${p.device ? `data-popup="${esc(p.device)}"` : `data-entity="${esc(p.entity)}"`}>${art}</div>
 <div class="kv"><span${k1[3] ? ` tabindex="0" data-entity="${esc(k1[3])}"` : ''}>${esc(k1[0])}: <b style="color:${k1[2]}">${esc(k1[1])}</b></span><span${k2[3] ? ` tabindex="0" data-entity="${esc(k2[3])}"` : ''}>${esc(k2[0])}: <b style="color:${k2[2]}">${esc(k2[1])}</b></span></div>
 ${this._netRow(p)}<div class="status ${act ? 'live' : 'idle'}" style="--lc:${glow || C.cyan}" tabindex="0" data-entity="${esc(p.entity)}">${ring}<span><b>${esc(line)}</b><small>${esc(sub)}</small></span>${this._areaTag(p)}</div>
 </section>`;

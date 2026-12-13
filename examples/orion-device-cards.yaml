@@ -82,4 +82,4 @@ nodes:
   icon: mdi:washing-machine
   color: blue
   entity: sensor.washer_machine_status
-# Any device card: device: <device_id> makes the picture open that device's page.
+# Any device card: device: <device_id> makes the picture open a popup with all of that device's entities (toggles inline, tap a row for its details).
