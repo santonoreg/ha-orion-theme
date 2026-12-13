@@ -1,6 +1,6 @@
 # Three device cards side by side in a sections view (dist/orion-cockpit-card.js must be a module resource).
 # Entity ids are placeholders.
-# kind: printer (3D), paper (office printer), washer, purifier.
+# kind: printer (3D), paper (office printer), pc (network on/off via Ping), washer, purifier.
 type: grid
 column_span: 4
 cards:

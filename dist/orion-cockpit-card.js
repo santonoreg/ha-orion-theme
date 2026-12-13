@@ -355,6 +355,36 @@ art = `<svg class="machine" viewBox="0 0 220 180" aria-hidden="true">
 <path d="M74 112 h60 M74 120 h70 M74 128 h50" stroke="#93a9c4" stroke-width="2"/>
 </g>
 </svg>`;
+} else if (p.kind === 'pc') {
+const on = !off && main.state === 'on';
+const ms = this._num(p.latency);
+const lc = on ? C.cyan : '#31486a';
+const glowf = on ? `filter:drop-shadow(0 0 3px ${C.cyan})` : '';
+glow = C.blue;
+k1 = ['IP', p.ip || '—', '#fff'];
+k2 = ['PING', on && ms !== null ? `${this._fmt(ms, 1)} ms` : '—', C.blue];
+line = `${p.short || 'Υπολογιστής'}: ${off ? 'Μη διαθέσιμος' : on ? 'Ανοιχτός' : 'Κλειστός'}`;
+sub = off ? 'Δεν υπάρχει έλεγχος δικτύου' : on ? 'Απαντά στο δίκτυο' : 'Δεν απαντά στο δίκτυο';
+ring = `<span class="spin lvl" style="--p:${on ? 100 : 0}%;--rc:${C.teal}"></span>`;
+art = `<svg class="machine" viewBox="0 0 220 180" aria-hidden="true">
+<ellipse cx="110" cy="168" rx="86" ry="9" fill="${C.blue}" opacity="${on ? 0.25 : 0.1}"/>
+<rect x="38" y="6" width="144" height="158" rx="8" fill="#0d1726" stroke="#48688f" stroke-width="2"/>
+<rect x="46" y="14" width="128" height="142" rx="4" fill="#081324" stroke="${on ? C.blue : '#31486a'}" stroke-opacity=".7"/>
+<g fill="none" stroke="${lc}" stroke-width="2.2" stroke-linejoin="round" style="${glowf}">
+<path d="M52 22 h22 l4 5 h22 l4 -5 h22 l4 5 h16"/>
+<path d="M156 30 l-8 12 l8 12 l-8 12 l8 12 l-8 12 l8 12 l-8 12 l8 12"/>
+<path d="M52 150 l8 -8 h22 l6 6 h22 l6 -6 h20"/>
+</g>
+<g fill="#0d1b2e" stroke="${lc}" stroke-width="1.5">
+<circle cx="164" cy="46" r="7"/><circle cx="164" cy="82" r="7"/><circle cx="164" cy="118" r="7"/>
+</g>
+<rect x="66" y="40" width="30" height="34" rx="3" fill="#0d1b2e" stroke="${lc}" stroke-width="1.5"/>
+<text x="81" y="61" text-anchor="middle" font-size="9" font-weight="800" fill="${on ? '#fff' : '#5d7896'}">${on ? 'ON' : 'OFF'}</text>
+<rect x="104" y="36" width="8" height="44" rx="2" fill="#16243a" stroke="#31486a"/><rect x="116" y="36" width="8" height="44" rx="2" fill="#16243a" stroke="#31486a"/>
+<rect x="56" y="94" width="84" height="18" rx="3" fill="#16243a" stroke="#48688f"/>
+<text x="98" y="106" text-anchor="middle" font-size="7" font-weight="700" fill="#6b86a8">GEFORCE</text>
+<circle cx="132" cy="30" r="2.2" fill="${on ? C.red : '#31486a'}"/>
+</svg>`;
 } else {
 const on = !off && main.state === 'on';
 const pm = this._num(p.pm25);
