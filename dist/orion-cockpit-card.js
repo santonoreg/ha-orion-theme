@@ -531,6 +531,23 @@ art = `<svg class="machine" viewBox="0 0 220 180" aria-hidden="true">
 <path d="M110 72 L186 104 L110 136 L34 104 Z" fill="none" stroke="#d5dbe3" stroke-width="1"/>
 <ellipse cx="110" cy="104" rx="36" ry="15" fill="none" stroke="${ring}" stroke-width="${on ? 3 : 2}" style="${on ? `filter:drop-shadow(0 0 6px ${C.cyan})` : ''}"/>
 </svg>`;
+} else if (p.variant === 'macbook') {
+const scr = on ? '#0d2a4a' : '#05080d';
+glow = C.blue;
+art = `<svg class="machine" viewBox="0 0 220 180" aria-hidden="true">
+<ellipse cx="110" cy="146" rx="94" ry="9" fill="${C.blue}" opacity="${on ? 0.22 : 0.08}"/>
+<rect x="42" y="22" width="136" height="92" rx="6" fill="#c9ced6" stroke="#aeb5bf" stroke-width="1.5"/>
+<rect x="46" y="26" width="128" height="84" rx="4" fill="#0b0d11"/>
+<rect x="50" y="30" width="120" height="76" rx="2" fill="${scr}" style="${on ? `filter:drop-shadow(0 0 6px ${C.blue})` : ''}"/>
+<rect x="102" y="26" width="16" height="4" rx="2" fill="#0b0d11"/>
+${on ? `<defs><linearGradient id="mbw" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b6fd8"/><stop offset=".5" stop-color="#7b5cd6"/><stop offset="1" stop-color="#2ab6c9"/></linearGradient></defs>
+<rect x="50" y="30" width="120" height="76" rx="2" fill="url(#mbw)" opacity=".55"/>
+<rect x="50" y="30" width="120" height="5" fill="#ffffff" opacity=".18"/>
+<rect x="88" y="98" width="44" height="6" rx="3" fill="#ffffff" opacity=".35"/>` : `<path d="M110 60 c-2 -4 1 -8 4 -8 c0 3 -2 6 -4 8 z M104 64 c3 -2 9 -2 12 0 c-3 2 -2 7 1 9 c-1 4 -4 9 -7 9 c-2 0 -3 -1 -5 -1 c-2 0 -3 1 -5 1 c-4 0 -8 -10 -7 -15 c1 -4 5 -5 7 -4 c2 0 3 1 4 1 z" fill="#2a3340"/>`}
+<path d="M26 118 L42 114 H178 L194 118 Z" fill="#d7dce3"/>
+<rect x="22" y="118" width="176" height="8" rx="4" fill="#c3c9d1" stroke="#a9b0ba" stroke-width="1"/>
+<rect x="96" y="118" width="28" height="3" rx="1.5" fill="#a9b0ba"/>
+</svg>`;
 }
 } else {
 const on = !off && main.state === 'on';
