@@ -60,3 +60,16 @@ Look inspired by a Dutch "Thuis cockpit" dashboard screenshot; no code or person
 
 No licence chosen yet. The theme follows Fluvy's variable names and reuses its spacing and type values;
 Fluvy is GPL-3.0, so consider GPL-3.0 if you publish Orion.
+
+### orion-badge (view badge)
+
+```yaml
+badges:
+  - type: custom:orion-badge
+    entity: weather.home          # weather / moon / any entity: glows while it has a value
+    tap_action: {action: navigate, navigation_path: /343d02cd_wefo_weather}
+  - type: custom:orion-badge      # presence: shows the name only, glows while any listed tracker is home
+    entity: person.nike
+    name: Νίκη
+    presence: [device_tracker.samsung_a34_nikes]
+```

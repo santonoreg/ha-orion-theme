@@ -836,3 +836,72 @@ this.shadowRoot.innerHTML = `<style>${FILTER_STYLE}</style><div class="row">${ht
 customElements.define('orion-filter-card', OrionFilterCard);
 window.customCards.push({ type: 'orion-filter-card', name: 'Orion Filter', description: 'Floor and room filter for the cards wrapped in orion-glow-card' });
 window.customCards.push({ type: 'orion-glow-card', name: 'Orion Glow', description: 'Wraps any card and makes it glow while its entity is active' });
+const MOON = { new_moon: 'mdi:moon-new', waxing_crescent: 'mdi:moon-waxing-crescent', first_quarter: 'mdi:moon-first-quarter', waxing_gibbous: 'mdi:moon-waxing-gibbous', full_moon: 'mdi:moon-full', waning_gibbous: 'mdi:moon-waning-gibbous', last_quarter: 'mdi:moon-last-quarter', waning_crescent: 'mdi:moon-waning-crescent' };
+const BADGE_ON = ['home', 'on', 'open', 'playing', 'active'];
+class OrionBadge extends HTMLElement {
+setConfig(config) {
+if (!config.entity && !config.presence) throw new Error('orion-badge: entity or presence is required');
+this._config = config;
+if (!this.shadowRoot) {
+this.attachShadow({ mode: 'open' });
+this.addEventListener('click', () => this._tap());
+}
+this._render();
+}
+set hass(hass) {
+this._hass = hass;
+this._render();
+}
+_tap() {
+const c = this._config || {};
+const t = c.tap_action || {};
+if (t.action === 'navigate' && t.navigation_path) {
+history.pushState(null, '', t.navigation_path);
+window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } }));
+} else if (t.action !== 'none') {
+const id = c.entity || (c.presence || [])[0];
+if (id) this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: id }, bubbles: true, composed: true }));
+}
+}
+_render() {
+if (!this._hass || !this._config || !this.shadowRoot) return;
+const c = this._config;
+const h = this._hass;
+const s = c.entity ? h.states[c.entity] : null;
+const domain = c.entity ? c.entity.split('.')[0] : '';
+let ic = c.icon;
+let label = c.name || '';
+let col = c.color;
+let on;
+if (c.presence) {
+on = c.presence.some((id) => BADGE_ON.includes(h.states[id]?.state));
+ic = ic || (on ? 'mdi:account' : 'mdi:account-outline');
+label = label || (s ? s.attributes.friendly_name : '');
+col = col || C.teal;
+} else {
+on = !bad(s) && (domain === 'weather' || domain === 'sensor' || BADGE_ON.includes(s.state));
+const txt = bad(s) ? '—' : h.formatEntityState ? h.formatEntityState(s) : s.state;
+if (domain === 'weather') {
+ic = ic || (WEATHER[s?.state] || ['mdi:weather-partly-cloudy'])[0];
+col = col || C.amber;
+} else if (s && MOON[s.state]) {
+ic = ic || MOON[s.state];
+col = col || C.cyan;
+}
+ic = ic || s?.attributes.icon || 'mdi:information-outline';
+col = col || C.cyan;
+label = c.show_name && c.name ? `${c.name}: ${txt}` : c.name && c.show_state === false ? c.name : txt;
+}
+this.shadowRoot.innerHTML = `<style>
+:host{display:inline-flex;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.b{--c:${col};display:inline-flex;align-items:center;gap:8px;height:36px;box-sizing:border-box;padding:0 16px 0 10px;border-radius:18px;background:#1b2639;border:1px solid #33465f;color:#8ea3bd;font:600 13px/1 var(--ha-font-family-body,Roboto,sans-serif);white-space:nowrap;transition:box-shadow .3s,border-color .3s,opacity .3s}
+.b.on{color:#fff;border-color:var(--c);background:linear-gradient(180deg,color-mix(in srgb,var(--c) 22%,#1b2639),#1b2639);box-shadow:0 0 14px color-mix(in srgb,var(--c) 60%,transparent),0 0 3px var(--c),inset 0 0 10px color-mix(in srgb,var(--c) 25%,transparent)}
+.b.off{opacity:.55}
+.b ha-icon{filter:none}
+.b.on ha-icon{filter:drop-shadow(0 0 4px var(--c))}
+</style><span class="b ${on ? 'on' : 'off'}" title="${esc(on ? label : `${label} · εκτός`)}">${icon(ic, on ? col : '#5d7896', 20)}<span>${esc(label)}</span></span>`;
+}
+}
+customElements.define('orion-badge', OrionBadge);
+window.customBadges = window.customBadges || [];
+window.customBadges.push({ type: 'orion-badge', name: 'Orion Badge', description: 'Glowing badge for weather, moon and presence (any of the listed trackers at home)' });
