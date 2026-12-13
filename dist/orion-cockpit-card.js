@@ -280,7 +280,7 @@ class OrionCockpitCard extends HTMLElement {
       <div class="art" tabindex="0" data-entity="${esc(p.status)}">${art}</div>
       <div class="kv"><span>ΠΡΟΟΔΟΣ: <b>${progress === null || off ? '—' : this._fmt(progress) + '%'}</b></span>
         <span>ΑΠΟΜΕΝΕΙ: <b class="blue">${off ? '—' : esc(this._val(p.remaining, 1))}</b></span></div>
-      <div class="status" tabindex="0" data-entity="${esc(p.status)}"><span class="spin${off ? ' still' : ''}" style="--p:${off || progress === null ? 0 : progress}%"></span>
+      <div class="status ${off ? 'idle' : 'live'}" style="--lc:${C.cyan}" tabindex="0" data-entity="${esc(p.status)}"><span class="spin${off ? ' still' : ''}" style="--p:${off || progress === null ? 0 : progress}%"></span>
         <span><b>${esc(p.short || 'Εκτυπωτής')}: ${esc(off ? 'Εκτός λειτουργίας' : this._text(p.status))}</b><small>${esc(off ? 'Άναψέ τον για ζωντανά στοιχεία' : temps)}</small></span>${this._areaTag({ ...p, entity: p.status })}</div>
     </section>`;
   }
@@ -312,11 +312,12 @@ const main = this._s(p.entity);
 const conn = p.connection ? this._s(p.connection) : null;
 const off = bad(main) || (conn && conn.state === 'off');
 const mins = (m) => m >= 60 ? `${Math.floor(m / 60)} ω ${Math.round(m % 60)} λ` : `${Math.round(m)} λεπτά`;
-let art, k1, k2, line, sub, ring, glow;
+let art, k1, k2, line, sub, ring, glow, act = false;
 if (p.kind === 'washer') {
 const st = String(main?.state || '').toLowerCase();
 const run = !off && ['running', 'pause', 'ending', 'test'].includes(st);
 const spinning = !off && st === 'running';
+act = !off;
 const rem = this._num(p.remaining);
 const prog = this._s(p.program);
 const progTxt = !prog || bad(prog) || /no program/i.test(prog.state) ? '—' : String(prog.state).replace(/^iot_(wash_|dry_)?/, '').replace(/_/g, ' ');
@@ -350,6 +351,7 @@ art = `<svg class="machine" viewBox="0 0 220 180" aria-hidden="true">
 } else if (p.kind === 'paper') {
 const text = String(main?.state || '').replace(/^Κατάσταση εκτυπωτή\s*/i, '').replace(/^Printer status\s*/i, '') || '—';
 const busy = !off && /εκτύπ|printing|busy|processing/i.test(text);
+act = !off;
 const err = !off && /σφάλμα|error|εμπλοκ|jam|χαρτ|paper|out of/i.test(text);
 const ink = this._num(p.ink);
 const pages = this._num(p.pages);
@@ -379,6 +381,7 @@ art = `<svg class="machine" viewBox="0 0 220 180" aria-hidden="true">
 </svg>`;
 } else if (p.kind === 'pc') {
 const on = !off && main.state === 'on';
+act = on;
 const ms = this._num(p.latency);
 const lc = on ? C.cyan : '#31486a';
 const glowf = on ? `filter:drop-shadow(0 0 3px ${C.cyan})` : '';
@@ -451,6 +454,7 @@ ${on ? `<g fill="none" stroke="${C.cyan}" stroke-width="1.6" opacity=".9"><path 
 }
 } else {
 const on = !off && main.state === 'on';
+act = on;
 const pm = this._num(p.pm25);
 const fl = this._num(p.filter);
 const q = pm === null ? ['—', '#93a9c4'] : pm <= 12 ? ['Καλή', C.teal] : pm <= 35 ? ['Μέτρια', C.amber] : ['Κακή', C.red];
@@ -481,7 +485,7 @@ ${air}
 return `<section class="panel hero" style="--g:${glow}"><h2>${esc(p.name || '')}</h2>
 <div class="art" tabindex="0" data-entity="${esc(p.entity)}">${art}</div>
 <div class="kv"><span>${esc(k1[0])}: <b style="color:${k1[2]}">${esc(k1[1])}</b></span><span>${esc(k2[0])}: <b style="color:${k2[2]}">${esc(k2[1])}</b></span></div>
-${this._netRow(p)}<div class="status" tabindex="0" data-entity="${esc(p.entity)}">${ring}<span><b>${esc(line)}</b><small>${esc(sub)}</small></span>${this._areaTag(p)}</div>
+${this._netRow(p)}<div class="status ${act ? 'live' : 'idle'}" style="--lc:${glow || C.cyan}" tabindex="0" data-entity="${esc(p.entity)}">${ring}<span><b>${esc(line)}</b><small>${esc(sub)}</small></span>${this._areaTag(p)}</div>
 </section>`;
 }
 _power() {
@@ -615,6 +619,12 @@ h3{margin:0;font-size:13.5px;font-weight:800;letter-spacing:.04em}
 .net .nv b{color:#fff;font-size:14px;margin-right:4px}
 .net .nb{grid-column:1/-1;height:5px;border-radius:3px;background:#24405f;overflow:hidden}
 .net .nb i{display:block;height:100%;border-radius:3px;transition:width .6s}
+.status{transition:border-color .3s,box-shadow .3s,background .3s,opacity .3s}
+.status.live{border-color:var(--lc);background:linear-gradient(90deg,color-mix(in srgb,var(--lc) 24%,#10203a),#10203a 75%);box-shadow:0 0 18px color-mix(in srgb,var(--lc) 45%,transparent),inset 0 0 14px color-mix(in srgb,var(--lc) 22%,transparent)}
+.status.live b{color:#fff;text-shadow:0 0 10px color-mix(in srgb,var(--lc) 80%,transparent)}
+.status.live small{color:#cfe6f5}
+.status.idle{border-color:#2c3d55;background:#0c182b;box-shadow:none;opacity:.8}
+.status.idle b{color:#9fb2c9}
 .status > span:not(.spin){min-width:0;flex:1}
 .status .area{align-self:flex-end;font-style:normal;font-size:11px;color:#7f91aa;white-space:nowrap;padding-left:8px;margin-bottom:-4px}
 .sheet{animation:feed 2.4s ease-in-out infinite}
