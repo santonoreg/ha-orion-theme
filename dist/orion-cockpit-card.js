@@ -379,6 +379,40 @@ art = `<svg class="machine" viewBox="0 0 220 180" aria-hidden="true">
 <path d="M74 112 h60 M74 120 h70 M74 128 h50" stroke="#93a9c4" stroke-width="2"/>
 </g>
 </svg>`;
+} else if (p.kind === 'fridge') {
+const onl = p.online ? this._s(p.online) : null;
+const offl = off || (onl && onl.state === 'off');
+const open = !offl && main.state === 'on';
+const ft = this._num(p.fridge_temp);
+const zt = this._num(p.freezer_temp);
+const isOn = (id) => !!id && this._s(id)?.state === 'on';
+const exc = isOn(p.express_cool);
+const exf = isOn(p.express_freeze);
+const eco = isOn(p.eco);
+act = !offl;
+glow = open ? C.amber : C.cyan;
+k1 = ['ΨΥΓΕΙΟ', ft === null ? '—' : `${this._fmt(ft)} °C`, C.cyan, p.fridge_temp];
+k2 = ['ΚΑΤΑΨΥΞΗ', zt === null ? '—' : `${this._fmt(zt)} °C`, C.blue, p.freezer_temp];
+line = `${p.short || 'Ψυγείο'}: ${offl ? 'Μη διαθέσιμο' : open ? 'Πόρτα ανοιχτή!' : 'Σε λειτουργία'}`;
+sub = offl ? 'Δεν απαντά' : [exc ? 'Express ψύξη' : '', exf ? 'Express κατάψυξη' : '', eco ? 'Eco' : ''].filter(Boolean).join(' · ') || (open ? 'Κλείσε την πόρτα' : 'Πόρτα κλειστή');
+ring = `<span class="spin lvl" style="--p:${offl ? 0 : 100}%;--rc:${open ? C.amber : C.teal}"></span>`;
+const disp = offl ? '#0b1119' : '#06121f';
+art = `<svg class="machine" viewBox="0 0 220 180" aria-hidden="true">
+<defs><linearGradient id="fst" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2d333d"/><stop offset=".55" stop-color="#3c4350"/><stop offset="1" stop-color="#262b33"/></linearGradient></defs>
+<ellipse cx="110" cy="170" rx="62" ry="7" fill="${glow}" opacity="${offl ? 0.08 : 0.24}"/>
+<rect x="64" y="4" width="92" height="164" rx="7" fill="#1c2027" stroke="#5c6574" stroke-width="2"/>
+${open ? `<rect x="67" y="7" width="86" height="100" rx="4" fill="#fff4d8" style="filter:drop-shadow(0 0 10px ${C.amber})"/>
+<g stroke="#e2cfa0" stroke-width="2"><path d="M70 32 h80 M70 56 h80 M70 80 h80"/></g>
+<rect x="76" y="84" width="16" height="20" rx="2" fill="#8fd3a8"/><rect x="98" y="62" width="12" height="16" rx="2" fill="#e99a7a"/><rect x="118" y="38" width="20" height="16" rx="3" fill="#a9c7ef"/>
+<path d="M67 7 L40 16 L40 100 L67 107 Z" fill="url(#fst)" stroke="#5c6574" stroke-width="1.5"/><rect x="44" y="26" width="3" height="60" rx="1.5" fill="#a7b0bd"/>` : `<rect x="67" y="7" width="86" height="100" rx="4" fill="url(#fst)"/>
+<rect x="143" y="22" width="4" height="74" rx="2" fill="#a7b0bd"/>
+<rect x="76" y="18" width="26" height="14" rx="3" fill="${disp}" stroke="#4b5563"/>
+<text x="89" y="28" text-anchor="middle" font-size="8" font-weight="800" fill="${offl ? '#3a4658' : C.cyan}">${ft === null ? '--' : Math.round(ft)}°</text>
+<text x="110" y="100" text-anchor="middle" font-size="7" font-weight="800" fill="#8d96a3" letter-spacing=".5">LG</text>`}
+<rect x="67" y="111" width="86" height="54" rx="4" fill="url(#fst)"/>
+<rect x="82" y="116" width="56" height="4" rx="2" fill="#a7b0bd"/>
+${!offl && (exc || exf) ? `<g stroke="${C.cyan}" stroke-width="1.6" stroke-linecap="round" style="filter:drop-shadow(0 0 3px ${C.cyan})"><path d="M110 132 v18 M102 136 l16 10 M118 136 l-16 10"/></g>` : ''}
+</svg>`;
 } else if (p.kind === 'pc') {
 const on = !off && main.state === 'on';
 act = on;
@@ -580,8 +614,8 @@ ${air}
 </svg>`;
 }
 return `<section class="panel hero" style="--g:${glow}"><h2>${esc(p.name || '')}</h2>
-<div class="art" tabindex="0" data-entity="${esc(p.entity)}">${art}</div>
-<div class="kv"><span>${esc(k1[0])}: <b style="color:${k1[2]}">${esc(k1[1])}</b></span><span>${esc(k2[0])}: <b style="color:${k2[2]}">${esc(k2[1])}</b></span></div>
+<div class="art" tabindex="0" ${p.device ? `data-path="/config/devices/device/${esc(p.device)}"` : `data-entity="${esc(p.entity)}"`}>${art}</div>
+<div class="kv"><span${k1[3] ? ` tabindex="0" data-entity="${esc(k1[3])}"` : ''}>${esc(k1[0])}: <b style="color:${k1[2]}">${esc(k1[1])}</b></span><span${k2[3] ? ` tabindex="0" data-entity="${esc(k2[3])}"` : ''}>${esc(k2[0])}: <b style="color:${k2[2]}">${esc(k2[1])}</b></span></div>
 ${this._netRow(p)}<div class="status ${act ? 'live' : 'idle'}" style="--lc:${glow || C.cyan}" tabindex="0" data-entity="${esc(p.entity)}">${ring}<span><b>${esc(line)}</b><small>${esc(sub)}</small></span>${this._areaTag(p)}</div>
 </section>`;
 }
