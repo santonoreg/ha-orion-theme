@@ -385,6 +385,28 @@ art = `<svg class="machine" viewBox="0 0 220 180" aria-hidden="true">
 <text x="98" y="106" text-anchor="middle" font-size="7" font-weight="700" fill="#6b86a8">GEFORCE</text>
 <circle cx="132" cy="30" r="2.2" fill="${on ? C.red : '#31486a'}"/>
 </svg>`;
+if (p.variant === 'nzxt') {
+const red = on ? '#e5323b' : '#5a2a2f';
+const rg = on ? 'filter:drop-shadow(0 0 4px #ff4d5a)' : '';
+let holes = '';
+for (let r = 0; r < 15; r++) for (let c = 0; c < 2; c++) holes += `<circle cx="${166 + c * 6}" cy="${20 + r * 9}" r="1.6"/>`;
+glow = C.red;
+art = `<svg class="machine" viewBox="0 0 220 180" aria-hidden="true">
+<ellipse cx="110" cy="168" rx="86" ry="9" fill="${C.red}" opacity="${on ? 0.22 : 0.08}"/>
+<rect x="38" y="6" width="144" height="158" rx="6" fill="#121418" stroke="#4a4f58" stroke-width="2"/>
+<rect x="46" y="14" width="112" height="142" rx="3" fill="#07090d" stroke="${on ? '#ff6b7a' : '#3a3f48'}" stroke-opacity=".6"/>
+<rect x="162" y="14" width="14" height="142" rx="2" fill="${red}" style="${rg}"/>
+<g fill="#121418">${holes}</g>
+<circle cx="70" cy="40" r="16" fill="#0d0f14" stroke="#3a3f48" stroke-width="2"/><circle cx="70" cy="40" r="5" fill="#1b1e24"/>
+<rect x="96" y="24" width="6" height="40" rx="2" fill="#d8dce3" opacity="${on ? 0.85 : 0.35}"/><rect x="105" y="24" width="6" height="40" rx="2" fill="#d8dce3" opacity="${on ? 0.85 : 0.35}"/>
+<rect x="124" y="18" width="12" height="72" rx="2" fill="${red}" style="${rg}"/>
+<rect x="52" y="88" width="96" height="20" rx="3" fill="#1b1e24" stroke="#4a4f58"/>
+<text x="100" y="101.5" text-anchor="middle" font-size="7" font-weight="800" fill="${on ? '#e8f1fb' : '#6b7280'}">GEFORCE RTX</text>
+<rect x="46" y="126" width="112" height="30" fill="#0d0f14"/>
+<rect x="86" y="118" width="28" height="38" rx="2" fill="${red}" style="${rg}"/>
+<circle cx="169" cy="158" r="2" fill="${on ? '#fff' : '#3a3f48'}"/>
+</svg>`;
+}
 } else {
 const on = !off && main.state === 'on';
 const pm = this._num(p.pm25);
