@@ -385,7 +385,7 @@ const glowf = on ? `filter:drop-shadow(0 0 3px ${C.cyan})` : '';
 glow = C.blue;
 k1 = ['IP', p.ip || '—', '#fff'];
 k2 = ['PING', on && ms !== null ? `${this._fmt(ms, 1)} ms` : '—', C.blue];
-line = `${p.short || 'Υπολογιστής'}: ${off ? 'Μη διαθέσιμος' : on ? 'Ανοιχτός' : 'Κλειστός'}`;
+line = `${p.short || (p.variant === 'laptop' ? 'Laptop' : 'Υπολογιστής')}: ${off ? 'Μη διαθέσιμος' : on ? 'Ανοιχτός' : 'Κλειστός'}`;
 sub = off ? 'Δεν υπάρχει έλεγχος δικτύου' : on ? 'Απαντά στο δίκτυο' : 'Δεν απαντά στο δίκτυο';
 ring = `<span class="spin lvl" style="--p:${on ? 100 : 0}%;--rc:${C.teal}"></span>`;
 art = `<svg class="machine" viewBox="0 0 220 180" aria-hidden="true">
@@ -427,6 +427,26 @@ art = `<svg class="machine" viewBox="0 0 220 180" aria-hidden="true">
 <rect x="46" y="126" width="112" height="30" fill="#0d0f14"/>
 <rect x="86" y="118" width="28" height="38" rx="2" fill="${red}" style="${rg}"/>
 <circle cx="169" cy="158" r="2" fill="${on ? '#fff' : '#3a3f48'}"/>
+</svg>`;
+}
+if (p.variant === 'laptop') {
+const sc = on ? C.cyan : '#31486a';
+const sg = on ? `filter:drop-shadow(0 0 6px ${C.cyan})` : '';
+glow = C.cyan;
+art = `<svg class="machine" viewBox="0 0 220 180" aria-hidden="true">
+<ellipse cx="110" cy="146" rx="94" ry="9" fill="${C.cyan}" opacity="${on ? 0.22 : 0.08}"/>
+<rect x="44" y="20" width="132" height="94" rx="7" fill="#1a2535" stroke="#7d93b0" stroke-width="2"/>
+<rect x="52" y="28" width="116" height="78" rx="3" fill="${on ? '#0a2340' : '#070d16'}" stroke="${sc}" stroke-opacity=".8" style="${sg}"/>
+${on ? `<g fill="none" stroke="${C.cyan}" stroke-width="1.6" opacity=".9"><path d="M62 92 q24 -30 48 -14 t48 -22"/><path d="M62 98 q30 -18 56 -6 t40 -14" opacity=".5"/></g>
+<g fill="${C.cyan}" opacity=".85"><rect x="62" y="38" width="10" height="10" rx="1"/><rect x="74" y="38" width="10" height="10" rx="1"/><rect x="62" y="50" width="10" height="10" rx="1"/><rect x="74" y="50" width="10" height="10" rx="1"/></g>` : ''}
+<circle cx="110" cy="24" r="1.6" fill="${on ? C.teal : '#31486a'}"/>
+<path d="M30 122 L44 114 H176 L190 122 Z" fill="#2a3a52" stroke="#7d93b0" stroke-width="1.5"/>
+<rect x="26" y="122" width="168" height="14" rx="5" fill="#33465f" stroke="#7d93b0" stroke-width="1.5"/>
+<g fill="#1a2535">${Array.from({ length: 12 }, (_, i) => `<rect x="${56 + i * 9}" y="116.5" width="7" height="3" rx=".6"/>`).join('')}</g>
+<rect x="94" y="126" width="32" height="6" rx="2" fill="#26364d"/>
+<circle cx="110" cy="67" r="${on ? 0 : 9}" fill="none" stroke="#31486a" stroke-width="2"/>
+<text x="110" y="70.5" text-anchor="middle" font-size="${on ? 0 : 8}" font-weight="800" fill="#3f5677">DELL</text>
+<circle cx="186" cy="129" r="2" fill="${on ? C.teal : '#31486a'}"/>
 </svg>`;
 }
 } else {
