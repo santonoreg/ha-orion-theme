@@ -452,6 +452,76 @@ ${on ? `<g fill="none" stroke="${C.cyan}" stroke-width="1.6" opacity=".9"><path 
 <circle cx="186" cy="129" r="2" fill="${on ? C.teal : '#31486a'}"/>
 </svg>`;
 }
+if (p.variant === 'micro') {
+const led = on ? C.blue : '#2b3a52';
+let mesh = '';
+for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) mesh += `<path d="M${152 + c * 8 + (r % 2) * 4} ${80 + r * 8} l4 4 l-4 4 l-4 -4 z"/>`;
+let top = '';
+for (let c = 0; c < 22; c++) top += `<path d="M${22 + c * 8} 66 l4 3 l-4 3 l-4 -3 z"/>`;
+glow = C.blue;
+art = `<svg class="machine" viewBox="0 0 220 180" aria-hidden="true">
+<ellipse cx="110" cy="146" rx="98" ry="8" fill="${C.blue}" opacity="${on ? 0.22 : 0.08}"/>
+<path d="M14 72 L26 60 H206 L206 128 L196 138 H14 Z" fill="#101318" stroke="#434b5a" stroke-width="1.5"/>
+<rect x="14" y="72" width="182" height="66" rx="3" fill="#15191f" stroke="#4a5263" stroke-width="2"/>
+<g fill="#262c36">${top}</g>
+<g fill="#262c36">${mesh}</g>
+<circle cx="30" cy="88" r="6" fill="#0b0d11" stroke="${led}" stroke-width="2" style="${on ? `filter:drop-shadow(0 0 5px ${C.blue})` : ''}"/>
+<circle cx="48" cy="88" r="3" fill="#0b0d11" stroke="#3a4250"/><circle cx="60" cy="88" r="3" fill="#0b0d11" stroke="#3a4250"/>
+<rect x="74" y="106" width="16" height="8" rx="1" fill="#0b0d11" stroke="#3a4250"/><rect x="96" y="106" width="16" height="8" rx="1" fill="#0b0d11" stroke="#3a4250"/>
+<rect x="120" y="96" width="24" height="28" rx="3" fill="#0d1014" stroke="#3a4250"/>
+<circle cx="132" cy="110" r="8" fill="none" stroke="#8b95a5" stroke-width="1.5"/><text x="132" y="112.5" text-anchor="middle" font-size="5.5" font-weight="800" fill="#8b95a5">DELL</text>
+</svg>`;
+} else if (p.variant === 'minipc') {
+const led = on ? C.blue : '#2b3a52';
+let dots = '';
+for (let r = 0; r < 4; r++) for (let c = 0; c < 9; c++) dots += `<circle cx="${84 + c * 6 + (r % 2) * 3}" cy="${24 + r * 5}" r="1.4"/>`;
+glow = C.violet;
+art = `<svg class="machine" viewBox="0 0 220 180" aria-hidden="true">
+<ellipse cx="110" cy="160" rx="66" ry="8" fill="${C.violet}" opacity="${on ? 0.22 : 0.08}"/>
+<path d="M60 160 L74 118 H90 L84 160 Z M160 160 L146 118 H130 L136 160 Z" fill="#7d838d" opacity=".85"/>
+<rect x="76" y="14" width="68" height="136" rx="6" fill="#121418" stroke="#454b56" stroke-width="2"/>
+<g fill="#2a2f38">${dots}</g>
+<rect x="102" y="56" width="16" height="9" rx="1.5" fill="#0b0d11" stroke="#3a4250"/><rect x="105" y="58" width="10" height="3" fill="${on ? '#3d7bff' : '#1d2a44'}"/>
+<rect x="102" y="74" width="16" height="9" rx="1.5" fill="#0b0d11" stroke="#3a4250"/><rect x="105" y="76" width="10" height="3" fill="${on ? '#3d7bff' : '#1d2a44'}"/>
+<rect x="105" y="92" width="10" height="5" rx="2.5" fill="#0b0d11" stroke="#3a4250"/>
+<circle cx="110" cy="108" r="3" fill="#0b0d11" stroke="#3a4250"/>
+<circle cx="110" cy="128" r="7" fill="#0b0d11" stroke="${led}" stroke-width="2" style="${on ? `filter:drop-shadow(0 0 6px ${C.blue})` : ''}"/>
+<path d="M110 124 v4 M107 126 a4 4 0 1 0 6 0" fill="none" stroke="${led}" stroke-width="1.3"/>
+</svg>`;
+} else if (p.variant === 'nas') {
+const g = on ? C.green : '#2b3a2f';
+const a = on ? C.amber : '#3a3320';
+const bay = (x) => `<rect x="${x}" y="78" width="40" height="72" rx="3" fill="#0a0b0e" stroke="#2c3038"/><rect x="${x + 4}" y="82" width="32" height="64" rx="2" fill="#121418"/><circle cx="${x + 20}" cy="134" r="4" fill="#0a0b0e" stroke="#2c3038"/><rect class="${on ? 'blink' : ''}" x="${x + 15}" y="86" width="10" height="2.5" rx="1" fill="${g}"/>`;
+glow = C.teal;
+art = `<svg class="machine" viewBox="0 0 220 180" aria-hidden="true">
+<ellipse cx="110" cy="162" rx="70" ry="8" fill="${C.teal}" opacity="${on ? 0.22 : 0.08}"/>
+<rect x="52" y="8" width="116" height="150" rx="7" fill="#111317" stroke="#3f4550" stroke-width="2"/>
+<rect x="132" y="16" width="28" height="16" rx="2" fill="#cfd6df" opacity=".85"/><rect x="135" y="20" width="22" height="3" fill="#5b7fa8"/><rect x="135" y="25" width="16" height="2" fill="#8a96a6"/>
+<circle cx="66" cy="50" r="2.4" fill="${g}" style="${on ? `filter:drop-shadow(0 0 3px ${C.green})` : ''}"/><circle cx="66" cy="58" r="2.4" fill="${g}"/><circle cx="76" cy="58" r="2.4" fill="${a}"/>
+<text x="118" y="62" text-anchor="middle" font-size="13" font-weight="900" letter-spacing="1" fill="${on ? '#e8edf3' : '#6b7280'}">QNAP</text>
+${bay(64)}${bay(116)}
+</svg>`;
+} else if (p.variant === 'gateway') {
+const cpu = this._num(p.cpu);
+const ram = this._num(p.ram);
+const cl = (p.clients || []).map((id) => this._num(id)).filter((n) => n !== null);
+const clients = cl.length ? cl.reduce((s, n) => s + n, 0) : null;
+const lcd = on ? '#2a63ff' : '#263142';
+glow = C.cyan;
+if (on && (cpu !== null || ram !== null)) sub = [cpu !== null ? `CPU ${this._fmt(cpu)}%` : '', ram !== null ? `RAM ${this._fmt(ram)}%` : ''].filter(Boolean).join(' · ');
+art = `<svg class="machine" viewBox="0 0 220 180" aria-hidden="true">
+<ellipse cx="110" cy="164" rx="60" ry="8" fill="${C.cyan}" opacity="${on ? 0.22 : 0.08}"/>
+<path d="M72 164 L82 130 H96 L92 164 Z M148 164 L138 130 H124 L128 164 Z" fill="#7d838d" opacity=".85"/>
+<rect x="66" y="8" width="88" height="150" rx="16" fill="#e7ebf0" stroke="#bcc4cf" stroke-width="2"/>
+<rect x="140" y="14" width="10" height="138" rx="5" fill="#d3d9e1"/>
+<circle cx="104" cy="44" r="7" fill="none" stroke="#c2c9d3" stroke-width="2"/><path d="M101 41 v4 a3 3 0 0 0 6 0 v-4" fill="none" stroke="#c2c9d3" stroke-width="1.6"/>
+<rect x="88" y="78" width="32" height="50" rx="9" fill="${lcd}" stroke="${on ? '#6f9bff' : '#3a4658'}" style="${on ? 'filter:drop-shadow(0 0 6px #2a63ff)' : ''}"/>
+${on ? `<text x="104" y="92" text-anchor="middle" font-size="5.5" font-weight="700" fill="#cfe0ff">Clients</text>
+<text x="104" y="105" text-anchor="middle" font-size="11" font-weight="900" fill="#fff">${clients === null ? '—' : Math.round(clients)}</text>
+<text x="104" y="114" text-anchor="middle" font-size="4.8" fill="#cfe0ff">CPU ${cpu === null ? '—' : Math.round(cpu)}%</text>
+<text x="104" y="121" text-anchor="middle" font-size="4.8" fill="#cfe0ff">RAM ${ram === null ? '—' : Math.round(ram)}%</text>` : ''}
+</svg>`;
+}
 } else {
 const on = !off && main.state === 'on';
 act = on;
@@ -619,6 +689,8 @@ h3{margin:0;font-size:13.5px;font-weight:800;letter-spacing:.04em}
 .net .nv b{color:#fff;font-size:14px;margin-right:4px}
 .net .nb{grid-column:1/-1;height:5px;border-radius:3px;background:#24405f;overflow:hidden}
 .net .nb i{display:block;height:100%;border-radius:3px;transition:width .6s}
+.machine .blink{animation:orion-blink 1.4s steps(2,end) infinite}
+@keyframes orion-blink{50%{opacity:.2}}
 .status{transition:border-color .3s,box-shadow .3s,background .3s,opacity .3s}
 .status.live{border-color:var(--lc);background:linear-gradient(90deg,color-mix(in srgb,var(--lc) 24%,#10203a),#10203a 75%);box-shadow:0 0 18px color-mix(in srgb,var(--lc) 45%,transparent),inset 0 0 14px color-mix(in srgb,var(--lc) 22%,transparent)}
 .status.live b{color:#fff;text-shadow:0 0 10px color-mix(in srgb,var(--lc) 80%,transparent)}
