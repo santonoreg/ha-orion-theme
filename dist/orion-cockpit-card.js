@@ -285,7 +285,23 @@ class OrionCockpitCard extends HTMLElement {
     </section>`;
   }
 
-  _areaTag(p) {
+  _netRow(p) {
+if (!p.rx && !p.tx) return '';
+const F = { 'bit/s': 1e-6, 'B/s': 8e-6, 'kbit/s': 0.001, 'kB/s': 0.008, 'KiB/s': 0.008192, 'Mbit/s': 1, 'MB/s': 8, 'MiB/s': 8.388608, 'Gbit/s': 1000, 'GB/s': 8000, 'GiB/s': 8589.934592 };
+const mbps = (id) => {
+const s = this._s(id);
+if (bad(s)) return null;
+const n = parseFloat(s.state);
+return Number.isFinite(n) ? n * (F[s.attributes.unit_of_measurement] ?? 8) : null;
+};
+const rx = mbps(p.rx), tx = mbps(p.tx);
+const max = p.net_max || 100;
+const pct = Math.min(100, (((rx || 0) + (tx || 0)) / max) * 100);
+const col = pct > 80 ? C.red : pct > 50 ? C.amber : C.teal;
+const f = (v) => (v === null ? '—' : this._fmt(v, v >= 100 ? 0 : v >= 10 ? 1 : 2));
+return `<div class="net" tabindex="0" data-entity="${esc(p.rx || p.tx)}" title="${esc(`Κλίμακα μπάρας: ${max} Mbps`)}"><span class="nl">ΚΙΝΗΣΗ</span><span class="nv">↓ <b>${f(rx)}</b> ↑ <b>${f(tx)}</b> Mbps</span><span class="nb"><i style="width:${Math.max(2, pct)}%;background:${col};box-shadow:0 0 8px ${col}"></i></span></div>`;
+}
+_areaTag(p) {
 if (!this._hass || p.show_area === false) return '';
 const id = orionAreaOf(this._hass, p.entity || p.status);
 const a = p.area_name || (id && this._hass.areas && this._hass.areas[id] ? this._hass.areas[id].name : '');
@@ -445,7 +461,7 @@ ${air}
 return `<section class="panel hero" style="--g:${glow}"><h2>${esc(p.name || '')}</h2>
 <div class="art" tabindex="0" data-entity="${esc(p.entity)}">${art}</div>
 <div class="kv"><span>${esc(k1[0])}: <b style="color:${k1[2]}">${esc(k1[1])}</b></span><span>${esc(k2[0])}: <b style="color:${k2[2]}">${esc(k2[1])}</b></span></div>
-<div class="status" tabindex="0" data-entity="${esc(p.entity)}">${ring}<span><b>${esc(line)}</b><small>${esc(sub)}</small></span>${this._areaTag(p)}</div>
+${this._netRow(p)}<div class="status" tabindex="0" data-entity="${esc(p.entity)}">${ring}<span><b>${esc(line)}</b><small>${esc(sub)}</small></span>${this._areaTag(p)}</div>
 </section>`;
 }
 _power() {
@@ -573,6 +589,12 @@ h3{margin:0;font-size:13.5px;font-weight:800;letter-spacing:.04em}
 @keyframes wave{to{transform:translateX(-28px)}}
 .air path{animation:rise 2.4s ease-in-out infinite;opacity:0}
 @keyframes rise{0%{transform:translateY(8px);opacity:0}40%{opacity:.9}100%{transform:translateY(-12px);opacity:0}}
+.net{display:grid;grid-template-columns:auto 1fr;gap:5px 10px;align-items:center;margin:0 4px 10px;font-size:12.5px;color:#93a9c4;cursor:pointer}
+.net .nl{font-weight:700;font-size:13px}
+.net .nv{text-align:right;white-space:nowrap}
+.net .nv b{color:#fff;font-size:14px;margin-right:4px}
+.net .nb{grid-column:1/-1;height:5px;border-radius:3px;background:#24405f;overflow:hidden}
+.net .nb i{display:block;height:100%;border-radius:3px;transition:width .6s}
 .status > span:not(.spin){min-width:0;flex:1}
 .status .area{align-self:flex-end;font-style:normal;font-size:11px;color:#7f91aa;white-space:nowrap;padding-left:8px;margin-bottom:-4px}
 .sheet{animation:feed 2.4s ease-in-out infinite}

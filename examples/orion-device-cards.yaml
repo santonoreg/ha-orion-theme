@@ -1,6 +1,7 @@
 # Three device cards side by side in a sections view (dist/orion-cockpit-card.js must be a module resource).
 # Entity ids are placeholders.
 # kind: printer (3D), paper (office printer), pc (network on/off via Ping; variant: nzxt for a black/red case), washer, purifier.
+# Optional on any device: rx / tx (UniFi client bandwidth sensors) adds a traffic row in Mbps; net_max sets the bar scale (default 100 Mbps).
 type: grid
 column_span: 4
 cards:
