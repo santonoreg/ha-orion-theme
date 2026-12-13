@@ -694,9 +694,9 @@ return e.area_id || (d && d.area_id) || null;
 const orionMatch = (hass, ids) => {
 if (!ORION_FILTER.floor && !ORION_FILTER.area) return true;
 if (!ids.length) return true;
-return ids.some((id) => {
-const a = orionAreaOf(hass, id);
-if (!a) return true;
+const areas = ids.map((id) => orionAreaOf(hass, id)).filter(Boolean);
+if (!areas.length) return true;
+return areas.some((a) => {
 if (ORION_FILTER.area) return a === ORION_FILTER.area;
 return !!(hass.areas && hass.areas[a] && hass.areas[a].floor_id === ORION_FILTER.floor);
 });
