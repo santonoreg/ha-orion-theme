@@ -77,3 +77,7 @@ badges:
 `orion-filter-card` also takes `badges:` (a list of `orion-badge` configs, without `type`) and shows them on the right of the floor row.
 
 Category chips: give `orion-filter-card` a `categories:` list (`id`, `name`, `icon`) and set the same `category: <id>` on the `orion-glow-card`s that belong to it. Cards without a `category` stay visible whatever category is picked.
+
+### Smart-plug consumption in the device popup
+
+Every `orion-device-card` accepts `power_device: <device id of a smart plug>`. Tapping the picture opens the popup, which then also lists the plug's power, today's and this month's energy, voltage and current. `power_only: true` limits the popup to those readings. `kind: dehumidifier` draws a plain appliance that only has a plug (`entity`, `power`, `energy`).

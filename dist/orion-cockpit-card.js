@@ -125,7 +125,7 @@ class OrionCockpitCard extends HTMLElement {
     this._render();
   }
 
-  _openPop(dev) {
+  _openPop(dev, power, only, title) {
     this._closePop();
     const host = document.createElement('div');
     host.style.cssText = 'position:fixed;inset:0;z-index:9999';
@@ -152,7 +152,7 @@ class OrionCockpitCard extends HTMLElement {
     this._popKey = (e) => { if (e.key === 'Escape') this._closePop(); };
     window.addEventListener('keydown', this._popKey);
     document.body.appendChild(host);
-    this._pop = { host, root, dev, sig: null };
+    this._pop = { host, root, dev: dev || '', power: power || '', only: !!only, title: title || '', sig: null };
     this._fillPop();
   }
 
@@ -167,25 +167,34 @@ class OrionCockpitCard extends HTMLElement {
     const p = this._pop;
     const h = this._hass;
     if (!p || !h) return;
-    const d = (h.devices || {})[p.dev] || {};
-    const title = d.name_by_user || d.name || '';
-    const ents = Object.entries(h.entities || {}).filter(([id, e]) => e.device_id === p.dev && !e.hidden && h.states[id]).map(([id, e]) => ({ ...e, entity_id: id }));
-    const sig = ents.map((e) => `${e.entity_id}:${h.states[e.entity_id].state}`).join('|');
+    const devName = (id) => { const d = (h.devices || {})[id] || {}; return [d.name_by_user, d.name].filter(Boolean); };
+    const of = (id) => Object.entries(h.entities || {}).filter(([eid, e]) => id && e.device_id === id && !e.hidden && h.states[eid]).map(([eid, e]) => ({ ...e, entity_id: eid }));
+    const PK = ['current_consumption', 'consumption_today', 'consumption_this_month', 'voltage', 'current'];
+    const PN = { current_consumption: 'Ισχύς τώρα', consumption_today: 'Κατανάλωση σήμερα', consumption_this_month: 'Κατανάλωση μήνα', voltage: 'Τάση', current: 'Ρεύμα' };
+    const PC = ['power', 'energy', 'voltage', 'current'];
+    const pkey = (e) => { const i = PK.indexOf(e.translation_key); return i >= 0 ? i : PK.length + PC.indexOf(h.states[e.entity_id].attributes.device_class); };
+    const main = p.only ? [] : of(p.dev);
+    const pow = of(p.power).filter((e) => e.entity_id.startsWith('sensor.') && (PK.includes(e.translation_key) || PC.includes(h.states[e.entity_id].attributes.device_class))).sort((a, b) => pkey(a) - pkey(b));
+    const title = devName(p.dev)[0] || p.title || devName(p.power)[0] || '';
+    const sig = [...main, ...pow].map((e) => `${e.entity_id}:${h.states[e.entity_id].state}`).join('|');
     if (sig === p.sig) return;
     p.sig = sig;
-    ents.sort((a, b) => (a.entity_category ? 1 : 0) - (b.entity_category ? 1 : 0) || a.entity_id.localeCompare(b.entity_id));
+    main.sort((a, b) => (a.entity_category ? 1 : 0) - (b.entity_category ? 1 : 0) || a.entity_id.localeCompare(b.entity_id));
     const TOG = ['switch', 'light', 'fan', 'input_boolean', 'siren'];
     const ON = ['on', 'open', 'home', 'playing', 'active', 'running'];
-    const rows = ents.map((e) => {
+    const row = (e, names, powRow) => {
       const s = h.states[e.entity_id];
       const dom = e.entity_id.split('.')[0];
-      let name = s.attributes.friendly_name || e.entity_id;
-      [title, d.name].filter(Boolean).forEach((t) => { if (name.startsWith(t) && name.length > t.length) name = name.slice(t.length).trim(); });
+      let name = (powRow && PN[e.translation_key]) || s.attributes.friendly_name || e.entity_id;
+      if (!(powRow && PN[e.translation_key])) names.forEach((t) => { const i = name.indexOf(t); if (i >= 0 && name.length > i + t.length) name = name.slice(i + t.length).trim(); });
       const txt = h.formatEntityState ? h.formatEntityState(s) : s.state;
       const on = ON.includes(s.state);
-      const tog = TOG.includes(dom) && !bad(s) ? `<button class="tog${on ? ' on' : ''}" data-tog="${esc(e.entity_id)}" aria-label="${esc(name)}"><i></i></button>` : `<b class="${on ? 'on' : ''}">${esc(txt)}</b>`;
-      return `<div class="row${e.entity_category ? ' diag' : ''}" tabindex="0" data-ent="${esc(e.entity_id)}"><ha-state-icon data-sid="${esc(e.entity_id)}" class="${on ? 'on' : ''}"></ha-state-icon><span>${esc(name.charAt(0).toUpperCase() + name.slice(1))}</span>${tog}</div>`;
-    }).join('');
+      const tog = !powRow && TOG.includes(dom) && !bad(s) ? `<button class="tog${on ? ' on' : ''}" data-tog="${esc(e.entity_id)}" aria-label="${esc(name)}"><i></i></button>` : `<b class="${on || (powRow && parseFloat(s.state) > 0) ? 'on' : ''}">${esc(txt)}</b>`;
+      return `<div class="row${e.entity_category && !powRow ? ' diag' : ''}" tabindex="0" data-ent="${esc(e.entity_id)}"><ha-state-icon data-sid="${esc(e.entity_id)}" class="${on ? 'on' : ''}"></ha-state-icon><span>${esc(name.charAt(0).toUpperCase() + name.slice(1))}</span>${tog}</div>`;
+    };
+    const rows = main.map((e) => row(e, devName(p.dev), false)).join('')
+      + (pow.length ? `${main.length ? '<div class="sec">⚡ Κατανάλωση (πρίζα)</div>' : ''}${pow.map((e) => row(e, devName(p.power), true)).join('')}` : '');
+    const links = [p.dev && !p.only ? [p.dev, 'Όλες οι ρυθμίσεις της συσκευής →'] : null, p.power ? [p.power, p.dev && !p.only ? 'Ρυθμίσεις πρίζας →' : 'Όλες οι ρυθμίσεις της πρίζας →'] : null].filter(Boolean);
     p.root.innerHTML = `<style>
 .bg{position:fixed;inset:0;background:rgba(5,10,20,.62);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;font-family:var(--ha-font-family-body,Roboto,sans-serif)}
 .pan{width:min(460px,92vw);max-height:82vh;overflow:auto;background:linear-gradient(160deg,#1d2a40,#141d2e);border:1px solid rgba(95,227,227,.45);border-radius:20px;box-shadow:0 0 28px rgba(95,227,227,.28),0 18px 50px rgba(0,0,0,.55);padding:18px 18px 12px;color:#dbe7f5}
@@ -206,7 +215,8 @@ ha-state-icon.on{color:#5fe3e3;filter:drop-shadow(0 0 4px #5fe3e3)}
 .tog.on i{left:23px;background:#5fe3e3}
 .ft{display:block;width:100%;margin-top:10px;padding:10px;border-radius:12px;border:1px dashed #33465f;background:none;color:#93a9c4;font-size:13px;cursor:pointer}
 .ft:hover{color:#fff;border-color:#5fe3e3}
-</style><div class="bg" data-close="bg"><div class="pan" role="dialog" aria-label="${esc(title)}"><div class="hd"><h3>${esc(title)}</h3><button class="x" data-close="x" aria-label="Κλείσιμο">✕</button></div>${rows || '<p>Δεν βρέθηκαν στοιχεία.</p>'}<button class="ft" data-nav="/config/devices/device/${esc(p.dev)}">Όλες οι ρυθμίσεις της συσκευής →</button></div></div>`;
+.sec{margin:14px 4px 4px;font-size:12px;font-weight:800;letter-spacing:.08em;color:#f5b335;text-transform:uppercase}
+</style><div class="bg" data-close="bg"><div class="pan" role="dialog" aria-label="${esc(title)}"><div class="hd"><h3>${esc(title)}</h3><button class="x" data-close="x" aria-label="Κλείσιμο">✕</button></div>${rows || '<p>Δεν βρέθηκαν στοιχεία.</p>'}${links.map(([id, t]) => `<button class="ft" data-nav="/config/devices/device/${esc(id)}">${t}</button>`).join('')}</div></div>`;
     p.root.querySelectorAll('ha-state-icon').forEach((el) => {
       el.hass = h;
       el.stateObj = h.states[el.dataset.sid];
@@ -218,7 +228,7 @@ ha-state-icon.on{color:#5fe3e3;filter:drop-shadow(0 0 4px #5fe3e3)}
     if (!el) return;
     const { entity, path, toggle, popup } = el.dataset;
     if (popup) {
-      this._openPop(popup);
+      this._openPop(el.dataset.dev, el.dataset.power, el.dataset.only === '1', el.dataset.title);
     } else if (path) {
       history.pushState(null, '', path);
       window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } }));
@@ -368,7 +378,7 @@ ha-state-icon.on{color:#5fe3e3;filter:drop-shadow(0 0 4px #5fe3e3)}
     const temps = [['Ακροφύσιο', p.nozzle], ['Πλάκα', p.bed], ['Θάλαμος', p.chamber]].filter(([, id]) => id)
       .map(([n, id]) => `${n} ${this._val(id, 0)}`).join(' · ');
     return `<section class="panel hero"><h2>${esc(p.name || '3D PRINTER')}</h2>
-      <div class="art" tabindex="0" data-entity="${esc(p.status)}">${art}</div>
+      <div class="art" tabindex="0" ${this._popAttr(p) || `data-entity="${esc(p.status)}"`}>${art}</div>
       <div class="kv"><span>ΠΡΟΟΔΟΣ: <b>${progress === null || off ? '—' : this._fmt(progress) + '%'}</b></span>
         <span>ΑΠΟΜΕΝΕΙ: <b class="blue">${off ? '—' : esc(this._val(p.remaining, 1))}</b></span></div>
       <div class="status ${off ? 'idle' : 'live'}" style="--lc:${C.cyan}" tabindex="0" data-entity="${esc(p.status)}"><span class="spin${off ? ' still' : ''}" style="--p:${off || progress === null ? 0 : progress}%"></span>
@@ -391,6 +401,9 @@ const pct = Math.min(100, (((rx || 0) + (tx || 0)) / max) * 100);
 const col = pct > 80 ? C.red : pct > 50 ? C.amber : C.teal;
 const f = (v) => (v === null ? '—' : this._fmt(v, v >= 100 ? 0 : v >= 10 ? 1 : 2));
 return `<div class="net" tabindex="0" data-entity="${esc(p.rx || p.tx)}" title="${esc(`Κλίμακα μπάρας: ${max} Mbps`)}"><span class="nl">ΚΙΝΗΣΗ</span><span class="nv">↓ <b>${f(rx)}</b> ↑ <b>${f(tx)}</b> Mbps</span><span class="nb"><i style="width:${Math.max(2, pct)}%;background:${col};box-shadow:0 0 8px ${col}"></i></span></div>`;
+}
+_popAttr(p) {
+return p.device || p.power_device ? `data-popup="1" data-dev="${esc(p.device || '')}" data-power="${esc(p.power_device || '')}" data-only="${p.power_only ? 1 : 0}" data-title="${esc(p.popup_title || p.short || '')}"` : '';
 }
 _areaTag(p) {
 if (!this._hass || p.show_area === false) return '';
@@ -503,6 +516,34 @@ ${open ? `<rect x="67" y="7" width="86" height="100" rx="4" fill="#fff4d8" style
 <rect x="67" y="111" width="86" height="54" rx="4" fill="url(#fst)"/>
 <rect x="82" y="116" width="56" height="4" rx="2" fill="#a7b0bd"/>
 ${!offl && (exc || exf) ? `<g stroke="${C.cyan}" stroke-width="1.6" stroke-linecap="round" style="filter:drop-shadow(0 0 3px ${C.cyan})"><path d="M110 132 v18 M102 136 l16 10 M118 136 l-16 10"/></g>` : ''}
+</svg>`;
+} else if (p.kind === 'dehumidifier') {
+const on = !off && main.state === 'on';
+const w = this._num(p.power);
+const kwh = this._num(p.energy);
+const run = on && (w === null || w >= (p.run_threshold ?? 15));
+act = on;
+glow = C.blue;
+k1 = ['ΙΣΧΥΣ', w === null || !on ? (on ? '—' : '0 W') : `${this._fmt(w, w >= 100 ? 0 : 1)} W`, run ? C.amber : '#fff', p.power];
+k2 = ['ΣΗΜΕΡΑ', kwh === null ? '—' : `${this._fmt(kwh, 2)} kWh`, C.blue, p.energy];
+line = `${p.short || 'Αφυγραντήρας'}: ${off ? 'Μη διαθέσιμος' : run ? 'Αφυγραίνει' : on ? 'Σε αναμονή' : 'Κλειστός'}`;
+sub = off ? 'Η πρίζα δεν απαντά' : run ? 'Συμπιεστής σε λειτουργία' : on ? 'Έφτασε την υγρασία ή γέμισε το δοχείο' : 'Η πρίζα είναι κλειστή';
+ring = run ? '<span class="spin busy"></span>' : `<span class="spin lvl" style="--p:${on ? 100 : 0}%;--rc:${C.teal}"></span>`;
+const drops = run ? `<g fill="${C.blue}" style="filter:drop-shadow(0 0 3px ${C.blue})">${[96, 110, 124].map((x, i) => `<path class="drip" style="animation-delay:${i * 0.7}s" d="M${x} 112 q -4 6 0 9 q 4 -3 0 -9 Z"/>`).join('')}</g>` : '';
+const air = run ? `<g class="air" fill="none" stroke="#9fd8ff" stroke-width="2.5" stroke-linecap="round">${[92, 110, 128].map((x, i) => `<path d="M${x} 12 q -5 -5 0 -10" style="animation-delay:${i * 0.6}s"/>`).join('')}</g>` : '';
+art = `<svg class="machine" viewBox="0 0 220 180" aria-hidden="true">
+<ellipse cx="110" cy="170" rx="54" ry="7" fill="${C.blue}" opacity="${on ? 0.22 : 0.08}"/>
+${air}
+<rect x="66" y="14" width="88" height="150" rx="10" fill="#eef1f5" stroke="#c3cad3" stroke-width="2"/>
+<path d="M66 26 q0 -12 12 -12 h64 q12 0 12 12 v6 h-88 Z" fill="#1d2129"/>
+<g stroke="#3a404b" stroke-width="1.4"><path d="M76 22 h68 M76 27 h68"/></g>
+<text x="110" y="58" text-anchor="middle" font-size="8.5" font-weight="700" fill="#2a2f38" letter-spacing=".3">✳Kullhaus</text>
+<circle cx="140" cy="44" r="2.4" fill="${run ? C.blue : on ? C.teal : '#aab3bf'}" style="${on ? `filter:drop-shadow(0 0 4px ${run ? C.blue : C.teal})` : ''}"/>
+<path d="M66 108 h88" stroke="#cfd6df" stroke-width="1.5"/>
+<rect x="72" y="114" width="76" height="44" rx="4" fill="#e3e8ee" stroke="#cfd6df"/>
+<rect x="76" y="${on ? 140 : 150}" width="68" height="${on ? 16 : 6}" rx="2" fill="${C.blue}" opacity=".28"/>
+${drops}
+<circle cx="76" cy="166" r="3" fill="#1d2129"/><circle cx="144" cy="166" r="3" fill="#1d2129"/>
 </svg>`;
 } else if (p.kind === 'pc') {
 const on = !off && main.state === 'on';
@@ -731,7 +772,7 @@ ${air}
 </svg>`;
 }
 return `<section class="panel hero" style="--g:${glow}"><h2>${esc(p.name || '')}</h2>
-<div class="art" tabindex="0" ${p.device ? `data-popup="${esc(p.device)}"` : `data-entity="${esc(p.entity)}"`}>${art}</div>
+<div class="art" tabindex="0" ${this._popAttr(p) || `data-entity="${esc(p.entity)}"`}>${art}</div>
 <div class="kv"><span${k1[3] ? ` tabindex="0" data-entity="${esc(k1[3])}"` : ''}>${esc(k1[0])}: <b style="color:${k1[2]}">${esc(k1[1])}</b></span><span${k2[3] ? ` tabindex="0" data-entity="${esc(k2[3])}"` : ''}>${esc(k2[0])}: <b style="color:${k2[2]}">${esc(k2[1])}</b></span></div>
 ${this._netRow(p)}<div class="status ${act ? 'live' : 'idle'}" style="--lc:${glow || C.cyan}" tabindex="0" data-entity="${esc(p.entity)}">${ring}<span><b>${esc(line)}</b><small>${esc(sub)}</small></span>${this._areaTag(p)}</div>
 </section>`;
@@ -870,6 +911,8 @@ h3{margin:0;font-size:13.5px;font-weight:800;letter-spacing:.04em}
 .machine .blink{animation:orion-blink 1.4s steps(2,end) infinite}
 @keyframes orion-rot{to{transform:rotate(360deg)}}
 @keyframes orion-blink{50%{opacity:.2}}
+.drip{animation:orion-drip 2.1s ease-in infinite;opacity:0}
+@keyframes orion-drip{0%{transform:translateY(-6px);opacity:0}30%{opacity:1}100%{transform:translateY(18px);opacity:0}}
 .status{transition:border-color .3s,box-shadow .3s,background .3s,opacity .3s}
 .status.live{border-color:var(--lc);background:linear-gradient(90deg,color-mix(in srgb,var(--lc) 24%,#10203a),#10203a 75%);box-shadow:0 0 18px color-mix(in srgb,var(--lc) 45%,transparent),inset 0 0 14px color-mix(in srgb,var(--lc) 22%,transparent)}
 .status.live b{color:#fff;text-shadow:0 0 10px color-mix(in srgb,var(--lc) 80%,transparent)}
@@ -880,7 +923,7 @@ h3{margin:0;font-size:13.5px;font-weight:800;letter-spacing:.04em}
 .status .area{align-self:flex-end;font-style:normal;font-size:11px;color:#7f91aa;white-space:nowrap;padding-left:8px;margin-bottom:-4px}
 .sheet{animation:feed 2.4s ease-in-out infinite}
 @keyframes feed{0%{transform:scaleY(.05)}70%,100%{transform:scaleY(1)}}
-@media (prefers-reduced-motion:reduce){.pulse,.drum,.wave,.air path,.spin.busy,.sheet{animation:none}.air path{opacity:.6}}
+@media (prefers-reduced-motion:reduce){.pulse,.drum,.wave,.air path,.spin.busy,.sheet,.drip{animation:none}.air path{opacity:.6}}
 `;
 
 customElements.define('orion-cockpit-card', OrionCockpitCard);

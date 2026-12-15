@@ -1,6 +1,8 @@
 # Three device cards side by side in a sections view (dist/orion-cockpit-card.js must be a module resource).
 # Entity ids are placeholders.
 # kind: fridge (door, fridge_temp, freezer_temp, express_cool, express_freeze, eco, online), printer (3D), paper (office printer), pc (network on/off via Ping; variant: nzxt for a black/red case), washer, purifier.
+# kind: dehumidifier — a plain appliance on a smart plug: entity (plug switch), power (W sensor), energy (today kWh), run_threshold (W, default 15).
+# Optional on any device: device (HA device id) opens a popup with all its entities; power_device (smart-plug device id) adds the plug's consumption to that popup; power_only: true shows only the consumption; popup_title sets the title.
 # Optional on any device: rx / tx (UniFi client bandwidth sensors) adds a traffic row in Mbps; net_max sets the bar scale (default 100 Mbps).
 type: grid
 column_span: 4
@@ -83,3 +85,11 @@ nodes:
   color: blue
   entity: sensor.washer_machine_status
 # Any device card: device: <device_id> makes the picture open a popup with all of that device's entities (toggles inline, tap a row for its details).
+- type: custom:orion-device-card
+  kind: dehumidifier
+  name: ΑΦΥΓΡΑΝΤΗΡΑΣ
+  entity: switch.dehumidifier_plug
+  power: sensor.dehumidifier_plug_current_consumption
+  energy: sensor.dehumidifier_plug_today_s_consumption
+  power_device: 0123456789abcdef0123456789abcdef
+  power_only: true
