@@ -326,9 +326,21 @@ ha-state-icon.on{color:#5fe3e3;filter:drop-shadow(0 0 4px #5fe3e3)}
       topright: { x: 420, y: 160, lx: 420, ly: 222, path: 'M345 244 C 380 236, 404 220, 414 200' },
       bottomright: { x: 404, y: 482, lx: 404, ly: 544, path: 'M318 308 C 348 360, 366 430, 392 466' },
     };
+    const wide = f.layout === 'wide';
+    const WS = {
+      left: { x: 120, y: 246, lx: 120, ly: 308, pts: [[510, 266], [164, 266]] },
+      right: { x: 1080, y: 246, lx: 1080, ly: 308, pts: [[690, 266], [1036, 266]] },
+      topleft: { x: 330, y: 80, lx: 330, ly: 142, pts: [[540, 232], [540, 100], [374, 100]] },
+      top: { x: 600, y: 50, lx: 730, ly: 32, pts: [[600, 220], [600, 90]] },
+      topright: { x: 870, y: 80, lx: 870, ly: 142, pts: [[660, 232], [660, 100], [826, 100]] },
+      corner: { x: 330, y: 410, lx: 330, ly: 472, pts: [[540, 300], [540, 430], [374, 430]] },
+      bottom: { x: 600, y: 440, lx: 730, ly: 452, pts: [[600, 312], [600, 440]] },
+      bottomright: { x: 870, y: 410, lx: 870, ly: 472, pts: [[660, 300], [660, 430], [826, 430]] },
+    };
     const tall = (f.nodes || []).some((n) => n.slot === 'bottomright');
     const nodes = (f.nodes || []).map((n) => {
-      const p = slots[n.slot];
+      const p = wide ? WS[n.slot] : slots[n.slot];
+      if (p && p.pts) p.path = `M${p.pts.map((q) => q.join(' ')).join(' L')}`;
       if (!p) return '';
       const color = C[n.color] || C.cyan;
       const w = n.power ? this._num(n.power) : null;
@@ -336,8 +348,10 @@ ha-state-icon.on{color:#5fe3e3;filter:drop-shadow(0 0 4px #5fe3e3)}
       const live = w !== null ? w > 0.5 : ['on', 'printing', 'running', 'home'].includes(s?.state);
       const main = n.power ? `${this._fmt(w, 1)} W` : n.entity ? this._val(n.entity, 0) : '';
       const sub = n.sub_entity ? this._val(n.sub_entity, 3) : n.sub || '';
+      const reps = !p.pts ? '' : (p.pts.length > 2 ? p.pts.slice(1, -1) : [[(p.pts[0][0] + p.pts[1][0]) / 2, (p.pts[0][1] + p.pts[1][1]) / 2]])
+        .map(([x, y]) => `<g class="rep${live ? ' on' : ''}" transform="translate(${x} ${y})"><rect x="-9" y="-9" width="18" height="18" rx="3" transform="rotate(45)"/><circle r="3.5"/></g>`).join('');
       return `<g class="node" tabindex="0" data-entity="${esc(n.entity || n.power)}" style="--c:${color}">
-        <path class="wire${live ? '' : ' dim'}" d="${p.path}"/>${live ? `<path class="pulse" d="${p.path}"/>` : ''}
+        <path class="wire${live ? '' : ' dim'}${p.pts ? ' ortho' : ''}" d="${p.path}"/>${live ? `<path class="pulse" d="${p.path}"/>` : ''}${reps}
         <g transform="translate(${p.x} ${p.y})">
           <path class="base" d="M0 6 L44 26 L0 46 L-44 26 Z"/><path class="base top" d="M0 0 L44 20 L0 40 L-44 20 Z"/>
           <foreignObject x="-26" y="-34" width="52" height="56"><div class="nic" xmlns="http://www.w3.org/1999/xhtml">${icon(n.icon, color, 44)}</div></foreignObject>
@@ -347,10 +361,10 @@ ha-state-icon.on{color:#5fe3e3;filter:drop-shadow(0 0 4px #5fe3e3)}
         </g></g>`;
     }).join('');
     return `<section class="panel flow">${f.title === false ? '' : `<h3>${esc(f.title || 'ΖΩΝΤΑΝΗ ΕΝΕΡΓΕΙΑ & ΡΟΕΣ')}</h3>`}
-      <svg viewBox="0 0 480 ${tall ? 590 : 540}" role="img" aria-label="Ροή ενέργειας">
+      <svg viewBox="${wide ? '0 0 1200 530' : `0 0 480 ${tall ? 590 : 540}`}" role="img" aria-label="Ροή ενέργειας">
         <defs><linearGradient id="ring" x1="0" x2="1"><stop offset="0" stop-color="${C.cyan}"/><stop offset=".5" stop-color="${C.violet}"/><stop offset="1" stop-color="${C.amber}"/></linearGradient></defs>
         ${nodes}
-        <g class="hub" tabindex="0" data-entity="${esc(f.total)}">
+        <g class="hub" tabindex="0" data-entity="${esc(f.total)}"${wide ? ' transform="translate(323 0)"' : ''}>
           <ellipse cx="277" cy="272" rx="90" ry="46" class="halo"/>
           <ellipse cx="277" cy="280" rx="90" ry="46" fill="none" stroke="url(#ring)" stroke-width="5" opacity=".45"/>
           <ellipse cx="277" cy="266" rx="90" ry="46" fill="#0d1b2e" stroke="url(#ring)" stroke-width="9"/>
@@ -866,6 +880,11 @@ h3{margin:0;font-size:13.5px;font-weight:800;letter-spacing:.04em}
 .flow svg{display:block;width:100%;height:auto;margin-top:6px;overflow:visible}
 .wire{fill:none;stroke:var(--c);stroke-width:3.5;stroke-linecap:round;filter:drop-shadow(0 0 5px var(--c))}
 .wire.dim{opacity:.4;filter:none}
+.wire.ortho{stroke-linejoin:miter}
+.rep rect{fill:#0c1a2d;stroke:var(--c);stroke-width:2;stroke-opacity:.55}
+.rep circle{fill:#31486a}
+.rep.on rect{stroke-opacity:1;filter:drop-shadow(0 0 6px var(--c))}
+.rep.on circle{fill:var(--c);filter:drop-shadow(0 0 5px var(--c));animation:orion-blink 1.6s ease-in-out infinite}
 .pulse{fill:none;stroke:#fff;stroke-width:4;stroke-linecap:round;stroke-dasharray:2 26;animation:run 1.1s linear infinite}
 @keyframes run{to{stroke-dashoffset:-28}}
 .base{fill:#0c1a2d;stroke:var(--c);stroke-opacity:.35}
