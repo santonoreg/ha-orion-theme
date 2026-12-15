@@ -322,7 +322,11 @@ ha-state-icon.on{color:#5fe3e3;filter:drop-shadow(0 0 4px #5fe3e3)}
       right: { x: 410, y: 320, lx: 410, ly: 382, path: 'M366 270 C 420 270, 420 290, 414 300' },
       bottom: { x: 245, y: 420, lx: 245, ly: 484, path: 'M196 300 C 90 340, 150 392, 205 408' },
       corner: { x: 70, y: 390, lx: 70, ly: 452, path: 'M188 288 C 110 300, 70 320, 72 366' },
+      topleft: { x: 72, y: 66, lx: 72, ly: 128, path: 'M214 244 C 196 180, 156 110, 118 90' },
+      topright: { x: 420, y: 160, lx: 420, ly: 222, path: 'M345 244 C 380 236, 404 220, 414 200' },
+      bottomright: { x: 404, y: 482, lx: 404, ly: 544, path: 'M318 308 C 348 360, 366 430, 392 466' },
     };
+    const tall = (f.nodes || []).some((n) => n.slot === 'bottomright');
     const nodes = (f.nodes || []).map((n) => {
       const p = slots[n.slot];
       if (!p) return '';
@@ -343,7 +347,7 @@ ha-state-icon.on{color:#5fe3e3;filter:drop-shadow(0 0 4px #5fe3e3)}
         </g></g>`;
     }).join('');
     return `<section class="panel flow">${f.title === false ? '' : `<h3>${esc(f.title || 'ΖΩΝΤΑΝΗ ΕΝΕΡΓΕΙΑ & ΡΟΕΣ')}</h3>`}
-      <svg viewBox="0 0 480 540" role="img" aria-label="Ροή ενέργειας">
+      <svg viewBox="0 0 480 ${tall ? 590 : 540}" role="img" aria-label="Ροή ενέργειας">
         <defs><linearGradient id="ring" x1="0" x2="1"><stop offset="0" stop-color="${C.cyan}"/><stop offset=".5" stop-color="${C.violet}"/><stop offset="1" stop-color="${C.amber}"/></linearGradient></defs>
         ${nodes}
         <g class="hub" tabindex="0" data-entity="${esc(f.total)}">

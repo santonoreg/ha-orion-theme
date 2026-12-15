@@ -81,3 +81,7 @@ Category chips: give `orion-filter-card` a `categories:` list (`id`, `name`, `ic
 ### Smart-plug consumption in the device popup
 
 Every `orion-device-card` accepts `power_device: <device id of a smart plug>`. Tapping the picture opens the popup, which then also lists the plug's power, today's and this month's energy, voltage and current. `power_only: true` limits the popup to those readings. `kind: dehumidifier` draws a plain appliance that only has a plug (`entity`, `power`, `energy`).
+
+### Flow card slots
+
+`orion-flow-card` nodes take `slot`: left, top, right, bottom, corner, plus topleft, topright and bottomright (the card grows a little taller when bottomright is used).
