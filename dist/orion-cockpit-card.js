@@ -1080,6 +1080,8 @@ el = helpers.createCardElement(cfg);
 return;
 }
 if (this._config.card !== cfg) return;
+el.style.display = 'block';
+el.style.height = '100%';
 if (this._layout !== undefined) el.layout = this._layout;
 if (this._preview !== undefined) el.preview = this._preview;
 if (this._hass) el.hass = this._hass;
