@@ -86,3 +86,4 @@ Every `orion-device-card` accepts `power_device: <device id of a smart plug>`. T
 
 `orion-flow-card` nodes take `slot`: left, top, right, bottom, corner, plus topleft, topright and bottomright (the card grows a little taller when bottomright is used).
 `layout: wide` draws the flow across the full width: nodes on a 3×3 grid around the hub, right-angle wires and glowing repeaters at the corners (use the card with `grid_options: {columns: full}` in a full-width section).
+In the wide layout each node can take `art:` (tower, lamp, dehumidifier, printer3d, charger, washer, blanket, pc) to draw a miniature of the device instead of an icon; every node gets its own wire from the hub.

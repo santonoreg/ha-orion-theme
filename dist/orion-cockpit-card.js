@@ -328,14 +328,14 @@ ha-state-icon.on{color:#5fe3e3;filter:drop-shadow(0 0 4px #5fe3e3)}
     };
     const wide = f.layout === 'wide';
     const WS = {
-      left: { x: 120, y: 246, lx: 120, ly: 308, pts: [[510, 266], [164, 266]] },
-      right: { x: 1080, y: 246, lx: 1080, ly: 308, pts: [[690, 266], [1036, 266]] },
-      topleft: { x: 330, y: 80, lx: 330, ly: 142, pts: [[540, 232], [540, 100], [374, 100]] },
-      top: { x: 600, y: 50, lx: 730, ly: 32, pts: [[600, 220], [600, 90]] },
-      topright: { x: 870, y: 80, lx: 870, ly: 142, pts: [[660, 232], [660, 100], [826, 100]] },
-      corner: { x: 330, y: 410, lx: 330, ly: 472, pts: [[540, 300], [540, 430], [374, 430]] },
-      bottom: { x: 600, y: 440, lx: 730, ly: 452, pts: [[600, 312], [600, 440]] },
-      bottomright: { x: 870, y: 410, lx: 870, ly: 472, pts: [[660, 300], [660, 430], [826, 430]] },
+      left: { x: 120, y: 266, lx: 120, ly: 326, rp: [[236, 266]], pts: [[510, 266], [172, 266]] },
+      right: { x: 1080, y: 266, lx: 1080, ly: 326, rp: [[964, 266]], pts: [[690, 266], [1028, 266]] },
+      topleft: { x: 330, y: 96, lx: 270, ly: 84, a: 'end', pts: [[540, 234], [330, 234], [330, 142]] },
+      top: { x: 600, y: 90, lx: 655, ly: 74, a: 'start', pts: [[600, 220], [600, 136]] },
+      topright: { x: 870, y: 96, lx: 930, ly: 84, a: 'start', pts: [[660, 234], [870, 234], [870, 142]] },
+      corner: { x: 330, y: 440, lx: 270, ly: 428, a: 'end', pts: [[540, 298], [330, 298], [330, 394]] },
+      bottom: { x: 600, y: 444, lx: 655, ly: 432, a: 'start', pts: [[600, 312], [600, 398]] },
+      bottomright: { x: 870, y: 440, lx: 930, ly: 428, a: 'start', pts: [[660, 298], [870, 298], [870, 394]] },
     };
     const tall = (f.nodes || []).some((n) => n.slot === 'bottomright');
     const nodes = (f.nodes || []).map((n) => {
@@ -348,8 +348,18 @@ ha-state-icon.on{color:#5fe3e3;filter:drop-shadow(0 0 4px #5fe3e3)}
       const live = w !== null ? w > 0.5 : ['on', 'printing', 'running', 'home'].includes(s?.state);
       const main = n.power ? `${this._fmt(w, 1)} W` : n.entity ? this._val(n.entity, 0) : '';
       const sub = n.sub_entity ? this._val(n.sub_entity, 3) : n.sub || '';
-      const reps = !p.pts ? '' : (p.pts.length > 2 ? p.pts.slice(1, -1) : [[(p.pts[0][0] + p.pts[1][0]) / 2, (p.pts[0][1] + p.pts[1][1]) / 2]])
-        .map(([x, y]) => `<g class="rep${live ? ' on' : ''}" transform="translate(${x} ${y})"><rect x="-9" y="-9" width="18" height="18" rx="3" transform="rotate(45)"/><circle r="3.5"/></g>`).join('');
+      const reps = !p.pts ? '' : (p.rp || (p.pts.length > 2 ? p.pts.slice(1, -1) : [[(p.pts[0][0] + p.pts[1][0]) / 2, (p.pts[0][1] + p.pts[1][1]) / 2]]))
+        .map(([x, y]) => `<g class="rep${live ? ' on' : ''}" transform="translate(${x} ${y})"><circle class="rr" r="9"/><circle r="3.5"/></g>`).join('');
+      const anchor = p.a ? ` style="text-anchor:${p.a}"` : '';
+      if (wide) {
+        const mini = n.art ? orionMini(n.art, color, live) : `<foreignObject x="-26" y="-28" width="52" height="56"><div class="nic" xmlns="http://www.w3.org/1999/xhtml">${icon(n.icon, color, 44)}</div></foreignObject>`;
+        return `<g class="node" tabindex="0" data-entity="${esc(n.entity || n.power)}" style="--c:${color}">
+        <path class="wire${live ? '' : ' dim'} ortho" d="${p.path}"/>${live ? `<path class="pulse" d="${p.path}"/>` : ''}${reps}
+        <g class="mini${live ? ' on' : ''}" transform="translate(${p.x} ${p.y})">${mini}</g>
+        <g transform="translate(${p.lx} ${p.ly})" class="lbl">
+          <text class="t"${anchor}>${esc(String(n.name).toLocaleUpperCase('el-GR'))}</text><text class="m" y="22"${anchor}>${esc(main)}</text><text class="u" y="38"${anchor}>${esc(sub)}</text>
+        </g></g>`;
+      }
       return `<g class="node" tabindex="0" data-entity="${esc(n.entity || n.power)}" style="--c:${color}">
         <path class="wire${live ? '' : ' dim'}${p.pts ? ' ortho' : ''}" d="${p.path}"/>${live ? `<path class="pulse" d="${p.path}"/>` : ''}${reps}
         <g transform="translate(${p.x} ${p.y})">
@@ -881,10 +891,12 @@ h3{margin:0;font-size:13.5px;font-weight:800;letter-spacing:.04em}
 .wire{fill:none;stroke:var(--c);stroke-width:3.5;stroke-linecap:round;filter:drop-shadow(0 0 5px var(--c))}
 .wire.dim{opacity:.4;filter:none}
 .wire.ortho{stroke-linejoin:miter}
-.rep rect{fill:#0c1a2d;stroke:var(--c);stroke-width:2;stroke-opacity:.55}
-.rep circle{fill:#31486a}
-.rep.on rect{stroke-opacity:1;filter:drop-shadow(0 0 6px var(--c))}
-.rep.on circle{fill:var(--c);filter:drop-shadow(0 0 5px var(--c));animation:orion-blink 1.6s ease-in-out infinite}
+.rep .rr{fill:#0c1a2d;stroke:var(--c);stroke-width:2;stroke-opacity:.55}
+.rep circle:not(.rr){fill:#31486a}
+.rep.on .rr{stroke-opacity:1;filter:drop-shadow(0 0 6px var(--c))}
+.rep.on circle:not(.rr){fill:var(--c);filter:drop-shadow(0 0 5px var(--c));animation:orion-blink 1.6s ease-in-out infinite}
+.mini{opacity:.78;transition:opacity .3s}
+.mini.on{opacity:1;filter:drop-shadow(0 0 10px var(--c))}
 .pulse{fill:none;stroke:#fff;stroke-width:4;stroke-linecap:round;stroke-dasharray:2 26;animation:run 1.1s linear infinite}
 @keyframes run{to{stroke-dashoffset:-28}}
 .base{fill:#0c1a2d;stroke:var(--c);stroke-opacity:.35}
@@ -1019,6 +1031,31 @@ if (ORION_FILTER.area) return a === ORION_FILTER.area;
 return !!(hass.areas && hass.areas[a] && hass.areas[a].floor_id === ORION_FILTER.floor);
 });
 };
+/* --- miniature device drawings for the wide flow layout --- */
+function orionMini(kind, c, on) {
+const glow = on ? c : '#3c5573';
+switch (kind) {
+case 'tower':
+return `<g fill="none" stroke="${c}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M0 -42 L-20 40 M0 -42 L20 40 M-12 -6 L12 -6 M-16 14 L16 14 M-26 -26 L26 -26 M-12 -6 L16 14 M12 -6 L-16 14 M-20 40 L20 40"/><path d="M-26 -26 v8 M26 -26 v8 M-16 14 v7 M16 14 v7" stroke-width="2"/></g>`;
+case 'lamp':
+return `<g><path d="M0 -44 V-22" stroke="#8aa0b8" stroke-width="2.5"/><path d="M-30 6 Q-26 -24 0 -24 Q26 -24 30 6 Z" fill="${on ? c : '#5b6b7e'}" stroke="#1a2738" stroke-width="2"/><rect x="-30" y="4" width="60" height="5" rx="2" fill="#2a3a50"/>${on ? `<path d="M-26 9 L-40 42 H40 L26 9 Z" fill="${c}" opacity=".22"/><circle cy="12" r="7" fill="#fff6d6"/>` : '<circle cy="12" r="6" fill="#9aa6b4"/>'}</g>`;
+case 'dehumidifier':
+return `<g><rect x="-22" y="-40" width="44" height="80" rx="7" fill="#eef1f5" stroke="#c3cad3" stroke-width="2"/><path d="M-22 -33 q0 -7 7 -7 h30 q7 0 7 7 v5 h-44 Z" fill="#1d2129"/><path d="M-16 -36 h32" stroke="#4a515c" stroke-width="1.3"/><circle cx="12" cy="-18" r="2.4" fill="${glow}"/><path d="M-22 12 h44" stroke="#cfd6df" stroke-width="1.5"/><rect x="-17" y="${on ? 24 : 32}" width="34" height="${on ? 12 : 4}" rx="2" fill="${c}" opacity=".35"/>${on ? `<path d="M0 -4 q-6 9 0 13 q6 -4 0 -13 Z" fill="${c}"/>` : ''}</g>`;
+case 'printer3d':
+return `<g><rect x="-34" y="-36" width="68" height="74" rx="6" fill="#1c222b" stroke="#3a4350" stroke-width="2"/><rect x="-27" y="-26" width="54" height="50" rx="3" fill="${on ? '#2b3644' : '#202833'}" stroke="#56606e" stroke-width="1.5"/>${on ? `<rect x="-27" y="-26" width="54" height="6" fill="${c}" opacity=".55"/>` : ''}<path d="M-16 -12 h32" stroke="#8a97a8" stroke-width="3"/><rect x="-4" y="-10" width="8" height="8" fill="#8a97a8"/><path d="M-20 16 h40" stroke="#6c7684" stroke-width="3"/><rect x="-8" y="8" width="16" height="7" fill="${on ? c : '#4c5664'}"/><rect x="-34" y="30" width="68" height="8" rx="2" fill="#11151b"/></g>`;
+case 'charger':
+return `<g><rect x="-26" y="-40" width="52" height="78" rx="9" fill="#2b2f36" stroke="#4b525c" stroke-width="2"/><rect x="-17" y="-30" width="34" height="18" rx="3" fill="#0b0f14" stroke="${glow}" stroke-width="1.5"/><text y="-17" text-anchor="middle" font-size="10" font-weight="800" fill="${glow}">${on ? 'W' : '—'}</text>${[-4, 6, 16, 26].map((y) => `<rect x="-13" y="${y}" width="26" height="5" rx="2.5" fill="#0d1116" stroke="#5c6470" stroke-width="1"/>`).join('')}</g>`;
+case 'washer':
+return `<g><rect x="-30" y="-40" width="60" height="80" rx="6" fill="#eef1f5" stroke="#c3cad3" stroke-width="2"/><path d="M-30 -24 h60" stroke="#cfd6df" stroke-width="1.5"/><rect x="-24" y="-35" width="16" height="6" rx="2" fill="#c9d0d9"/><circle cx="18" cy="-32" r="3.5" fill="${glow}"/><circle cy="10" r="20" fill="#c3cad3"/><circle cy="10" r="15" fill="${on ? '#2d7fd6' : '#5b6d82'}" stroke="#3d4a5a" stroke-width="2"/>${on ? '<path d="M-10 14 q5 -6 10 0 t10 0" stroke="#bfe0ff" stroke-width="2" fill="none"/>' : ''}</g>`;
+case 'blanket':
+return `<g><path d="M-38 -16 h66 q10 0 10 10 v26 q0 10 -10 10 h-66 Z" fill="#4a3b5e" stroke="#2c2340" stroke-width="2"/><path d="M-38 -28 h62 q10 0 10 10 v6 h-72 Z" fill="#6a5486" stroke="#2c2340" stroke-width="2"/>${[-6, 6, 18].map((y) => `<path d="M-30 ${y} q8 -6 16 0 t16 0 t16 0 t16 0" fill="none" stroke="${on ? c : '#7a6c90'}" stroke-width="2.2"/>`).join('')}<path d="M38 22 q10 6 6 18" fill="none" stroke="#8aa0b8" stroke-width="2"/><rect x="36" y="36" width="12" height="9" rx="2" fill="#1d2129" stroke="${glow}" stroke-width="1.3"/></g>`;
+case 'pc':
+return `<g><rect x="-22" y="-42" width="44" height="84" rx="4" fill="#15191f" stroke="#3a4350" stroke-width="2"/><rect x="-16" y="-34" width="26" height="68" rx="2" fill="#0b1016" stroke="#56606e" stroke-width="1.2"/>${[-20, 0, 20].map((y) => `<circle cx="-3" cy="${y}" r="7.5" fill="none" stroke="${glow}" stroke-width="2"/><circle cx="-3" cy="${y}" r="2" fill="${glow}"/>`).join('')}<rect x="13" y="-34" width="4" height="12" rx="1.5" fill="${glow}"/></g>`;
+default:
+return '';
+}
+}
+
 class OrionGlowCard extends HTMLElement {
 setConfig(config) {
 if (!config || !config.card) throw new Error('orion-glow-card: "card" is required');
