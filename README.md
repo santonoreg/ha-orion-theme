@@ -87,3 +87,16 @@ Every `orion-device-card` accepts `power_device: <device id of a smart plug>`. T
 `orion-flow-card` nodes take `slot`: left, top, right, bottom, corner, plus topleft, topright and bottomright (the card grows a little taller when bottomright is used).
 `layout: wide` draws the flow across the full width: nodes on a 3×3 grid around the hub, right-angle wires and glowing repeaters at the corners (use the card with `grid_options: {columns: full}` in a full-width section).
 In the wide layout each node can take `art:` (tower, lamp, dehumidifier, printer3d, charger, washer, blanket, pc) to draw a miniature of the device instead of an icon; every node gets its own wire from the hub.
+
+### Orion Compact (tablets)
+
+`Orion Compact` is Orion with denser sizes. Choose it per device in Profile → Theme; other devices keep Orion. Its variables decide the sizes and can be edited in `themes/orion.yaml`:
+
+| Variable | Effect |
+|---|---|
+| `orion-device-columns` | grid width of device cards (`category: devices`) |
+| `orion-switch-columns`, `orion-switch-rows` | grid size of light / plug tiles |
+| `orion-art-height`, `orion-title-size`, `orion-value-size`, `orion-label-size`, `orion-gap`, `orion-kv-margin`, `orion-status-pad`, `orion-status-size` | sizes inside device cards |
+| `orion-area-display` | `none` hides the room name in the status box |
+
+For the grid sizes to follow the theme, put a glow card's size in `grid:` instead of `grid_options:` (`grid_options` always wins). Reload the page after switching theme.

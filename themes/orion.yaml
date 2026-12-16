@@ -7,7 +7,7 @@
 # the Fluvy cards (https://github.com/acosta290/fluvy) wear Orion colours too.
 # The theme has a dark mode only.
 
-Orion:
+Orion: &orion
   # ---- palette ---------------------------------------------------------
   orion-cyan: "#4fd1d1"
   orion-amber: "#f0a030"
@@ -577,3 +577,24 @@ Orion:
       graph-color-12: "#8fa6c1"
     # Same colours in light mode, so a view using Orion stays dark for light-mode users.
     light: *orion_dark
+
+# Orion Compact — the same look, denser: smaller device cards and one-row switches,
+# so more fits on a tablet. Pick it per device: Profile -> Theme -> Orion Compact.
+# Every size below can be changed here; delete a line to get the normal size back.
+Orion Compact:
+  <<: *orion
+  # how many of the 12-per-column grid units a card takes (smaller = more per row)
+  orion-device-columns: "9"
+  orion-switch-columns: "6"
+  orion-switch-rows: "1"
+  # inside the device cards
+  orion-art-height: "104px"
+  orion-title-size: "13px"
+  orion-gap: "8px"
+  orion-label-size: "11px"
+  orion-value-size: "14px"
+  orion-kv-margin: "6px 2px"
+  orion-status-pad: "7px 10px"
+  orion-status-size: "12.5px"
+  # the room name in the status box: none hides it, inline shows it
+  orion-area-display: "none"
