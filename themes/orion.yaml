@@ -583,6 +583,9 @@ Orion: &orion
 # Every size below can be changed here; delete a line to get the normal size back.
 Orion Compact:
   <<: *orion
+  # compact on every device that uses this theme (Orion itself turns compact on by itself on tablets;
+  # set orion-density: "normal" in a theme to switch that off)
+  orion-density: "compact"
   # how many of the 12-per-column grid units a card takes (smaller = more per row)
   orion-device-columns: "9"
   orion-switch-columns: "6"

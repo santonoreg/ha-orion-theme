@@ -88,6 +88,10 @@ Every `orion-device-card` accepts `power_device: <device id of a smart plug>`. T
 `layout: wide` draws the flow across the full width: nodes on a 3×3 grid around the hub, right-angle wires and glowing repeaters at the corners (use the card with `grid_options: {columns: full}` in a full-width section).
 In the wide layout each node can take `art:` (tower, lamp, dehumidifier, printer3d, charger, washer, blanket, pc) to draw a miniature of the device instead of an icon; every node gets its own wire from the hub.
 
+### Tablets: compact layout
+
+The cards switch to a compact layout by themselves on a touch screen of tablet width (600–1400 px): device cards take 9 grid units instead of 12, light / plug tiles take 6 units and one row, and the device cards get smaller pictures and type. On a phone (below 600 px) the cards take a phone layout: device cards and light / plug tiles two per row (6 units), one-row tiles, smaller pictures and the card values stacked. A theme variable `orion-density` overrides the detection: `phone`, `compact` or `normal`; `orion-phone-device-columns` sets the phone width of device cards.
+
 ### Orion Compact (tablets)
 
 `Orion Compact` is Orion with denser sizes. Choose it per device in Profile → Theme; other devices keep Orion. Its variables decide the sizes and can be edited in `themes/orion.yaml`:
