@@ -88,7 +88,7 @@ Every `orion-device-card` accepts `power_device: <device id of a smart plug>`. T
 `layout: wide` draws the flow across the full width: nodes on a 3×3 grid around the hub, right-angle wires and glowing repeaters at the corners (use the card with `grid_options: {columns: full}` in a full-width section).
 In the wide layout each node can take `art:` (tower, lamp, dehumidifier, printer3d, charger, washer, blanket, pc) to draw a miniature of the device instead of an icon; every node gets its own wire from the hub.
 
-**3D printer picture.** While it prints, the printer panel shows the `camera` if it answers; otherwise the job's preview (`image`), which fills from the bottom up with the progress and a glowing line at the printing height; with neither, the drawn printer animates (moving head, part rising with the progress). `tray` (the active AMS tray sensor) colours the fill with the filament colour.
+**3D printer picture.** While it prints, the printer panel shows the `camera` if it answers; otherwise the job's preview (`image`), which fills from the bottom up with the progress and a glowing line at the printing height; with neither, the drawn printer animates (moving head, part rising with the progress). `tray` (the active AMS tray sensor) colours the fill with the filament colour. Without a camera the preview sits inside the drawn printer. `popup_cards` adds any cards (for example the Bambu Lab print status, AMS and print control cards) at the top of the printer's popup, above the device's entities, which fold under one toggle.
 
 ### Tablets: compact layout
 

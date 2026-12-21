@@ -132,6 +132,15 @@ views:
       camera: camera.printer
       image: image.printer_cover
       tray: sensor.printer_active_tray   # optional: filament colour for the fill
+      # optional: cards shown at the top of the printer's popup (tap the picture), e.g. the Bambu Lab cards
+      popup_cards:
+      - type: custom:ha-bambulab-print_status-card
+        printer: <printer device id>
+        style: graphic
+      - type: custom:ha-bambulab-ams-card
+        ams: <AMS device id>
+      - type: custom:ha-bambulab-print_control-card
+        printer: <printer device id>
     power:
       entities:
       - sensor.plug_power
