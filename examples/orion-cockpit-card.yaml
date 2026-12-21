@@ -131,6 +131,7 @@ views:
       chamber: sensor.printer_chamber_temperature
       camera: camera.printer
       image: image.printer_cover
+      tray: sensor.printer_active_tray   # optional: filament colour for the fill
     power:
       entities:
       - sensor.plug_power

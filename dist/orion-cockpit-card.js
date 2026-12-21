@@ -401,20 +401,27 @@ ha-state-icon.on{color:#5fe3e3;filter:drop-shadow(0 0 4px #5fe3e3)}
     if (!p.status) return '';
     const status = this._s(p.status);
     const off = bad(status);
-    const picture = [p.camera, p.image].map((id) => this._s(id)).find((s) => !bad(s) && s.attributes.entity_picture);
-    const cover = picture && picture.entity_id.startsWith('image.');
-    const art = picture && !off
-      ? `<img class="shot${cover ? ' cover' : ''}" src="${esc(picture.attributes.entity_picture)}" alt="">`
-      : `<svg class="machine" viewBox="0 0 220 180" aria-hidden="true">
-          <ellipse cx="110" cy="166" rx="92" ry="11" fill="${C.cyan}" opacity=".18"/>
-          <rect x="62" y="8" width="96" height="30" rx="9" fill="#1b2c45" stroke="#3c5c80"/>
-          <g fill="${C.teal}" opacity=".8"><circle cx="80" cy="23" r="8"/><circle cx="100" cy="23" r="8" fill="${C.amber}"/><circle cx="120" cy="23" r="8" fill="${C.violet}"/><circle cx="140" cy="23" r="8" fill="${C.blue}"/></g>
-          <rect x="44" y="40" width="132" height="124" rx="12" fill="#16243a" stroke="#48688f" stroke-width="2"/>
-          <rect x="56" y="54" width="108" height="88" rx="5" fill="#081324" stroke="${C.cyan}" stroke-opacity=".45"/>
-          <path d="M60 74 H160" stroke="#6b86a8" stroke-width="3"/><rect x="96" y="68" width="28" height="20" rx="4" fill="#31486a"/><path d="M106 88 L110 96 L114 88 Z" fill="${C.amber}"/>
-          <path d="M70 126 H150" stroke="#8aa4c6" stroke-width="4" stroke-linecap="round"/><path d="M96 124 h28 l-4-18 h-20 Z" fill="${C.cyan}" opacity=".55"/>
-          <rect x="90" y="149" width="40" height="7" rx="3.5" fill="#31486a"/></svg>`;
     const progress = this._num(p.progress);
+    const st = String(status?.state || '').toLowerCase();
+    const printing = !off && !['idle', 'offline', 'unknown', 'failed', 'finish', 'init'].includes(st);
+    const done = st === 'finish' || (progress !== null && progress >= 100);
+    const pct = done ? 100 : Math.max(0, Math.min(100, progress ?? 0));
+    const tray = this._s(p.tray);
+    const ink = /^#[0-9a-f]{6}/i.test(tray?.attributes?.color || '') ? tray.attributes.color.slice(0, 7) : C.cyan;
+    const cam = this._s(p.camera);
+    const img = this._s(p.image);
+    let art;
+    if (!off && cam && !bad(cam) && cam.attributes.entity_picture) {
+      art = `<img class="shot" src="${esc(cam.attributes.entity_picture)}" alt="">`;
+    } else if (!off && (printing || done) && img && !bad(img) && img.attributes.entity_picture) {
+      const src = esc(img.attributes.entity_picture);
+      art = `<div class="pv" style="--pct:${pct};--ink:${ink}"><div class="pvi">
+        <img class="shot cover ghost" src="${src}" alt="">
+        <div class="fill"><img class="shot cover" src="${src}" alt=""><i class="tint" style="-webkit-mask-image:url('${src}');mask-image:url('${src}')"></i></div>
+        ${done ? '' : '<i class="scan"></i>'}</div></div>`;
+    } else {
+      art = this._printerSvg(off, printing, pct, ink);
+    }
     const temps = [['Ακροφύσιο', p.nozzle], ['Πλάκα', p.bed], ['Θάλαμος', p.chamber]].filter(([, id]) => id)
       .map(([n, id]) => `${n} ${this._val(id, 0)}`).join(' · ');
     return `<section class="panel hero"><h2>${esc(p.name || '3D PRINTER')}</h2>
@@ -424,6 +431,26 @@ ha-state-icon.on{color:#5fe3e3;filter:drop-shadow(0 0 4px #5fe3e3)}
       <div class="status ${off ? 'idle' : 'live'}" style="--lc:${C.cyan}" tabindex="0" data-entity="${esc(p.status)}"><span class="spin${off ? ' still' : ''}" style="--p:${off || progress === null ? 0 : progress}%"></span>
         <span><b>${esc(p.short || 'Εκτυπωτής')}: ${esc(off ? 'Εκτός λειτουργίας' : this._text(p.status))}</b><small>${esc(off ? 'Άναψέ τον για ζωντανά στοιχεία' : temps)}</small></span>${this._areaTag({ ...p, entity: p.status })}</div>
     </section>`;
+  }
+
+  _printerSvg(off, printing, pct, ink) {
+    const live = printing && !off;
+    const h = Math.round(46 * (live ? pct : 0) / 100);
+    const top = 124 - h;
+    return `<svg class="machine${live ? ' live' : ''}" viewBox="0 0 220 180" aria-hidden="true">
+      <ellipse cx="110" cy="166" rx="92" ry="11" fill="${C.cyan}" opacity=".18"/>
+      <rect x="62" y="8" width="96" height="30" rx="9" fill="#1b2c45" stroke="#3c5c80"/>
+      <g fill="${C.teal}" opacity=".8"><circle cx="80" cy="23" r="8"/><circle cx="100" cy="23" r="8" fill="${C.amber}"/><circle cx="120" cy="23" r="8" fill="${C.violet}"/><circle cx="140" cy="23" r="8" fill="${C.blue}"/></g>
+      <rect x="44" y="40" width="132" height="124" rx="12" fill="#16243a" stroke="#48688f" stroke-width="2"/>
+      <rect x="56" y="54" width="108" height="88" rx="5" fill="#081324" stroke="${C.cyan}" stroke-opacity=".45"/>
+      ${live ? `<rect x="57" y="55" width="106" height="86" rx="4" fill="${ink}" opacity=".07" class="glowbox"/>` : ''}
+      <path d="M70 126 H150" stroke="#8aa4c6" stroke-width="4" stroke-linecap="round"/>
+      ${h > 0 ? `<rect x="92" y="${top}" width="36" height="${h}" rx="2" fill="${ink}" opacity=".85"/><rect x="92" y="${top}" width="36" height="2" fill="#fff" opacity=".7"/>` : ''}
+      <g class="${live ? 'gantry' : ''}" style="--gy:${live ? top - 92 : 0}px"><path d="M60 74 H160" stroke="#6b86a8" stroke-width="3"/>
+        <g class="${live ? 'head' : ''}"><rect x="96" y="68" width="28" height="20" rx="4" fill="#31486a"/><path d="M106 88 L110 96 L114 88 Z" fill="${C.amber}"/>
+        ${live ? `<circle cx="110" cy="97" r="2.4" fill="${ink}" class="drop"/>` : ''}</g></g>
+      ${live ? '' : `<path d="M96 124 h28 l-4-18 h-20 Z" fill="${C.cyan}" opacity=".55"/>`}
+      <rect x="90" y="149" width="40" height="7" rx="3.5" fill="#31486a"/></svg>`;
   }
 
   _netRow(p) {
@@ -930,7 +957,7 @@ h3{margin:0;font-size:13.5px;font-weight:800;letter-spacing:.04em}
 .h1{font-size:13px}.h2{font-size:24px}
 .art{height:var(--orion-art-height,var(--oc-art,178px));display:grid;place-items:center;border-radius:12px;background:radial-gradient(60% 60% at 50% 55%,#2aa8c977,transparent 72%)}
 .machine{height:100%;width:auto;max-width:100%}
-.art{overflow:hidden;min-height:0}.shot{height:100%;width:100%;min-height:0;border-radius:10px;object-fit:contain}.shot.cover{filter:var(--shot-lift,none) drop-shadow(0 0 1px #9fe6ff) drop-shadow(0 0 8px #2aa8c999)}
+.art{overflow:hidden;min-height:0}.shot{height:100%;width:100%;min-height:0;border-radius:10px;object-fit:contain}.shot.cover{filter:var(--shot-gray,) var(--shot-lift,) drop-shadow(0 0 1px #9fe6ff) drop-shadow(0 0 8px #2aa8c999)}.pv{position:relative;height:100%;aspect-ratio:1;max-width:100%}.pvi{position:absolute;inset:0;transform:var(--zt,none);transform-origin:50% 50%}.pv .shot{position:absolute;inset:0}.pv .ghost{opacity:.22;--shot-gray:grayscale(1)}.pv .fill{position:absolute;inset:0;clip-path:inset(calc(var(--b0,0%) + (100% - var(--b0,0%) - var(--b1,0%)) * (1 - var(--pct) / 100)) 0 0 0);transition:clip-path 1.2s ease}.pv .tint{position:absolute;inset:0;background:var(--ink);opacity:.45;mix-blend-mode:color;-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center}.pv .scan{position:absolute;left:var(--x0,15%);right:var(--x1,15%);height:2px;border-radius:2px;top:calc(var(--b0,0%) + (100% - var(--b0,0%) - var(--b1,0%)) * (1 - var(--pct) / 100));background:linear-gradient(90deg,transparent,var(--ink) 20%,#fff 50%,var(--ink) 80%,transparent);box-shadow:0 0 8px var(--ink),0 0 16px #5fe3e3aa;animation:orion-scan 2.4s ease-in-out infinite}@keyframes orion-scan{0%,100%{opacity:.55;transform:scaleX(.92)}50%{opacity:1;transform:scaleX(1)}}.machine.live .head{animation:orion-head 1.6s ease-in-out infinite alternate}.machine.live .gantry{transform:translateY(var(--gy));transition:transform 1.2s ease}.machine.live .drop{animation:orion-drip 1.2s linear infinite}.machine.live .glowbox{animation:orion-blink 3s ease-in-out infinite}@keyframes orion-head{from{transform:translateX(-26px)}to{transform:translateX(26px)}}
 .kv{display:flex;justify-content:space-between;margin:var(--orion-kv-margin,var(--oc-kv,10px 4px));font-size:var(--orion-label-size,var(--oc-label,13px));color:#93a9c4;font-weight:700}
 .kv b{color:#fff;font-size:var(--orion-value-size,var(--oc-value,17px))}.kv b.blue{color:#4cc2ff}
 .status{display:flex;gap:14px;align-items:center;border-radius:12px;padding:var(--orion-status-pad,var(--oc-pad,12px 16px));border:1px solid #46647c;background:#10203a;box-shadow:0 0 10px #3fa8e026}
@@ -997,18 +1024,35 @@ this.shadowRoot.innerHTML = `<style>${STYLE}${SOLO}</style><ha-card class="solo"
 const ORION_LIFT = new Map();
 function orionLiftShots(root) {
   root.querySelectorAll('img.shot.cover').forEach((img) => {
-    const apply = (v) => { if (v) img.style.setProperty('--shot-lift', v); };
+    const apply = (r) => {
+      if (!r) return;
+      if (r.lift) img.style.setProperty('--shot-lift', r.lift);
+      const pv = img.closest('.pv');
+      if (pv && r.box) for (const [k, v] of Object.entries(r.box)) pv.style.setProperty(k, v);
+    };
     if (ORION_LIFT.has(img.src)) return apply(ORION_LIFT.get(img.src));
     const run = () => {
+      let r = { lift: '', box: null };
       try {
-        const c = document.createElement('canvas'); const n = 64; c.width = n; c.height = n;
+        const n = 128; const c = document.createElement('canvas'); c.width = n; c.height = n;
         const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, n, n);
-        const d = g.getImageData(0, 0, n, n).data; let sum = 0, cnt = 0;
-        for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 128) { sum += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]; cnt++; }
+        const d = g.getImageData(0, 0, n, n).data; let sum = 0, cnt = 0, x0 = n, x1 = -1, y0 = n, y1 = -1;
+        for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+          const i = (y * n + x) * 4; if (d[i + 3] <= 128) continue;
+          sum += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]; cnt++;
+          if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        }
         const mean = cnt ? sum / cnt : 128;
-        const v = mean < 110 ? `brightness(${Math.min(4, 140 / Math.max(mean, 20)).toFixed(2)})` : '';
-        ORION_LIFT.set(img.src, v); apply(v);
-      } catch (e) { ORION_LIFT.set(img.src, ''); }
+        r.lift = mean < 110 ? `brightness(${Math.min(4, 140 / Math.max(mean, 20)).toFixed(2)})` : '';
+        if (cnt) {
+          const pc = (v) => `${(100 * v / n).toFixed(1)}%`;
+          const bw = (x1 - x0 + 1) / n, bh = (y1 - y0 + 1) / n, z = Math.min(2.6, 0.9 / Math.max(bw, bh));
+          const cx = (x0 + x1 + 1) / 2 / n, cy = (y0 + y1 + 1) / 2 / n;
+          r.box = { '--b0': pc(y0), '--b1': pc(n - 1 - y1), '--x0': pc(x0), '--x1': pc(n - 1 - x1),
+            '--zt': `scale(${z.toFixed(3)}) translate(${((0.5 - cx) * 100).toFixed(1)}%, ${((0.5 - cy) * 100).toFixed(1)}%)` };
+        }
+      } catch (e) { /* image not readable: keep defaults */ }
+      ORION_LIFT.set(img.src, r); apply(r);
     };
     if (img.complete && img.naturalWidth) run(); else img.addEventListener('load', run, { once: true });
   });
