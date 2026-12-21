@@ -402,8 +402,9 @@ ha-state-icon.on{color:#5fe3e3;filter:drop-shadow(0 0 4px #5fe3e3)}
     const status = this._s(p.status);
     const off = bad(status);
     const picture = [p.camera, p.image].map((id) => this._s(id)).find((s) => !bad(s) && s.attributes.entity_picture);
+    const cover = picture && picture.entity_id.startsWith('image.');
     const art = picture && !off
-      ? `<img class="shot" src="${esc(picture.attributes.entity_picture)}" alt="">`
+      ? `<img class="shot${cover ? ' cover' : ''}" src="${esc(picture.attributes.entity_picture)}" alt="">`
       : `<svg class="machine" viewBox="0 0 220 180" aria-hidden="true">
           <ellipse cx="110" cy="166" rx="92" ry="11" fill="${C.cyan}" opacity=".18"/>
           <rect x="62" y="8" width="96" height="30" rx="9" fill="#1b2c45" stroke="#3c5c80"/>
@@ -849,6 +850,7 @@ _power() {
         <div class="col">${this._flow()}</div>
         <div class="col">${this._printer()}${this._power()}</div>
       </div></div></ha-card>`;
+    orionLiftShots(this.shadowRoot);
   }
 }
 
@@ -928,7 +930,7 @@ h3{margin:0;font-size:13.5px;font-weight:800;letter-spacing:.04em}
 .h1{font-size:13px}.h2{font-size:24px}
 .art{height:var(--orion-art-height,var(--oc-art,178px));display:grid;place-items:center;border-radius:12px;background:radial-gradient(60% 60% at 50% 55%,#2aa8c977,transparent 72%)}
 .machine{height:100%;width:auto;max-width:100%}
-.shot{max-height:100%;max-width:100%;border-radius:10px;object-fit:contain}
+.art{overflow:hidden;min-height:0}.shot{height:100%;width:100%;min-height:0;border-radius:10px;object-fit:contain}.shot.cover{filter:var(--shot-lift,none) drop-shadow(0 0 1px #9fe6ff) drop-shadow(0 0 8px #2aa8c999)}
 .kv{display:flex;justify-content:space-between;margin:var(--orion-kv-margin,var(--oc-kv,10px 4px));font-size:var(--orion-label-size,var(--oc-label,13px));color:#93a9c4;font-weight:700}
 .kv b{color:#fff;font-size:var(--orion-value-size,var(--oc-value,17px))}.kv b.blue{color:#4cc2ff}
 .status{display:flex;gap:14px;align-items:center;border-radius:12px;padding:var(--orion-status-pad,var(--oc-pad,12px 16px));border:1px solid #46647c;background:#10203a;box-shadow:0 0 10px #3fa8e026}
@@ -992,6 +994,25 @@ if (!this._hass || !this._config) return;
 this.shadowRoot.innerHTML = `<style>${STYLE}${SOLO}</style><ha-card class="solo">${this._flow()}</ha-card>`;
 }
 }
+const ORION_LIFT = new Map();
+function orionLiftShots(root) {
+  root.querySelectorAll('img.shot.cover').forEach((img) => {
+    const apply = (v) => { if (v) img.style.setProperty('--shot-lift', v); };
+    if (ORION_LIFT.has(img.src)) return apply(ORION_LIFT.get(img.src));
+    const run = () => {
+      try {
+        const c = document.createElement('canvas'); const n = 64; c.width = n; c.height = n;
+        const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, n, n);
+        const d = g.getImageData(0, 0, n, n).data; let sum = 0, cnt = 0;
+        for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 128) { sum += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]; cnt++; }
+        const mean = cnt ? sum / cnt : 128;
+        const v = mean < 110 ? `brightness(${Math.min(4, 140 / Math.max(mean, 20)).toFixed(2)})` : '';
+        ORION_LIFT.set(img.src, v); apply(v);
+      } catch (e) { ORION_LIFT.set(img.src, ''); }
+    };
+    if (img.complete && img.naturalWidth) run(); else img.addEventListener('load', run, { once: true });
+  });
+}
 class OrionDeviceCard extends OrionCockpitCard {
 setConfig(config) {
 if (!config || !(config.entity || config.status)) throw new Error('orion-device-card: "entity" is required');
@@ -1004,6 +1025,7 @@ _render() {
 if (!this._hass || !this._config) return;
 const body = this._config.device ? this._hero(this._config.device) : this._printer();
 this.shadowRoot.innerHTML = `<style>${STYLE}${SOLO}</style><ha-card class="solo">${body}</ha-card>`;
+orionLiftShots(this.shadowRoot);
 }
 }
 customElements.define('orion-flow-card', OrionFlowCard);
