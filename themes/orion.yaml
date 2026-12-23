@@ -586,10 +586,9 @@ Orion Compact:
   # compact on every device that uses this theme (Orion itself turns compact on by itself on tablets;
   # set orion-density: "normal" in a theme to switch that off)
   orion-density: "compact"
-  # how many of the 12-per-column grid units a card takes (smaller = more per row)
-  orion-device-columns: "9"
-  orion-switch-columns: "6"
-  orion-switch-rows: "1"
+  # smallest width of a card; as many as fit go side by side (delete to let Orion choose)
+  # orion-device-min: "215"
+  # orion-switch-min: "215"
   # inside the device cards
   orion-art-height: "104px"
   orion-title-size: "13px"

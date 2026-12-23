@@ -18,17 +18,19 @@ const STATES = {
 };
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const icon = (name, color, size = 24) => `<ha-icon icon="${esc(name)}" style="--mdc-icon-size:${size}px;color:${color}"></ha-icon>`;
+const orionLine = (t) => { const i = String(t).indexOf(': '); return i > 0 ? `<i class="sn">${esc(t.slice(0, i + 2))}</i>${esc(t.slice(i + 2))}` : esc(t); };
 const bad = (s) => !s || s.state === 'unavailable' || s.state === 'unknown';
-/* Layout density: 'phone' below 600 px, 'compact' on a touch screen of tablet width, else 'normal'.
+/* Everything sizes itself by the room it actually has, not by the kind of device:
+   a page under 560 px is 'phone', under 1250 px 'compact' (tablets), else 'normal'.
    A theme can force one with orion-density: phone | compact | normal. */
-const ORION_PHONE = window.matchMedia('(max-width: 599px)');
-const ORION_TABLET = window.matchMedia('(pointer: coarse) and (min-width: 600px) and (max-width: 1400px)');
-const orionMode = () => {
-  const d = getComputedStyle(document.documentElement).getPropertyValue('--orion-density').trim();
-  if (['phone', 'compact', 'normal'].includes(d)) return d;
-  return ORION_PHONE.matches ? 'phone' : ORION_TABLET.matches ? 'compact' : 'normal';
+const orionVar = (k) => getComputedStyle(document.documentElement).getPropertyValue(k).trim();
+const orionModeFor = (w) => {
+  const m = w < 560 ? 'phone' : w < 1250 ? 'compact' : 'normal';
+  const d = orionVar('--orion-density');
+  if (d === 'phone' || d === 'normal') return d;
+  return d === 'compact' && m === 'normal' ? 'compact' : m;
 };
-const orionCompact = () => orionMode() !== 'normal';
+const orionMode = () => orionModeFor(window.innerWidth);
 
 class OrionCockpitCard extends HTMLElement {
   constructor() {
@@ -51,21 +53,32 @@ class OrionCockpitCard extends HTMLElement {
 
   set hass(hass) {
     this._hass = hass;
-    if (this._compact === undefined) { const m = orionMode(); this._compact = m !== 'normal'; this.toggleAttribute('compact', this._compact); this.toggleAttribute('phone', m === 'phone'); }
+    if (!this._mode) this._setMode(orionMode());
     if (this._pop) this._fillPop();
     const sig = this._watched().map((id) => { const s = hass.states[id]; return s ? `${s.state}|${s.last_updated}` : '-'; }).join(';');
     if (sig !== this._sig) { this._sig = sig; this._render(); }
     if (!this._hoursAt || Date.now() - this._hoursAt > 300000) this._loadHours();
   }
 
+  _setMode(m) {
+    this._mode = m;
+    this.toggleAttribute('compact', m !== 'normal');
+    this.toggleAttribute('phone', m === 'phone');
+  }
+
+  /* called with the card's own width; the single-panel cards below refine it */
+  _resized() { this._setMode(orionMode()); }
+
   connectedCallback() {
+    this._ro = new ResizeObserver((es) => { const w = es[es.length - 1].contentRect.width; if (w > 0) this._resized(w); });
+    this._ro.observe(this);
     this._timer = setInterval(() => {
       const el = this.shadowRoot.querySelector('.when');
       if (el) el.innerHTML = this._when();
     }, 15000);
   }
 
-  disconnectedCallback() { clearInterval(this._timer); }
+  disconnectedCallback() { clearInterval(this._timer); if (this._ro) this._ro.disconnect(); }
 
   _watched() {
     const ids = new Set();
@@ -386,9 +399,20 @@ details[open] summary::before{content:'▾ '}
       bottom: { x: 600, y: 444, lx: 655, ly: 432, a: 'start', pts: [[600, 312], [600, 398]] },
       bottomright: { x: 870, y: 440, lx: 930, ly: 428, a: 'start', pts: [[660, 298], [870, 298], [870, 394]] },
     };
+    const NS = {
+      topleft: { x: 80, y: 62, lx: 80, ly: 126, pts: [[200, 292], [200, 236], [80, 236], [80, 178]] },
+      top: { x: 240, y: 62, lx: 240, ly: 126, pts: [[240, 284], [240, 178]] },
+      topright: { x: 400, y: 62, lx: 400, ly: 126, pts: [[280, 292], [280, 236], [400, 236], [400, 178]] },
+      left: { x: 58, y: 322, lx: 58, ly: 384, rp: [], pts: [[150, 330], [104, 330]] },
+      right: { x: 422, y: 322, lx: 422, ly: 384, rp: [], pts: [[330, 330], [376, 330]] },
+      corner: { x: 80, y: 540, lx: 80, ly: 604, pts: [[200, 372], [200, 452], [80, 452], [80, 494]] },
+      bottom: { x: 240, y: 540, lx: 240, ly: 604, pts: [[240, 380], [240, 494]] },
+      bottomright: { x: 400, y: 540, lx: 400, ly: 604, pts: [[280, 372], [280, 452], [400, 452], [400, 494]] },
+    };
+    const narrow = wide && this._narrow;
     const tall = (f.nodes || []).some((n) => n.slot === 'bottomright');
     const nodes = (f.nodes || []).map((n) => {
-      const p = wide ? WS[n.slot] : slots[n.slot];
+      const p = narrow ? NS[n.slot] : wide ? WS[n.slot] : slots[n.slot];
       if (p && p.pts) p.path = `M${p.pts.map((q) => q.join(' ')).join(' L')}`;
       if (!p) return '';
       const color = C[n.color] || C.cyan;
@@ -420,10 +444,10 @@ details[open] summary::before{content:'▾ '}
         </g></g>`;
     }).join('');
     return `<section class="panel flow">${f.title === false ? '' : `<h3>${esc(f.title || 'ΖΩΝΤΑΝΗ ΕΝΕΡΓΕΙΑ & ΡΟΕΣ')}</h3>`}
-      <svg viewBox="${wide ? '0 0 1200 530' : `0 0 480 ${tall ? 590 : 540}`}" role="img" aria-label="Ροή ενέργειας">
+      <svg${narrow ? ' class="nr"' : ''} viewBox="${narrow ? '0 0 480 652' : wide ? '0 0 1200 530' : `0 0 480 ${tall ? 590 : 540}`}" role="img" aria-label="Ροή ενέργειας">
         <defs><linearGradient id="ring" x1="0" x2="1"><stop offset="0" stop-color="${C.cyan}"/><stop offset=".5" stop-color="${C.violet}"/><stop offset="1" stop-color="${C.amber}"/></linearGradient></defs>
         ${nodes}
-        <g class="hub" tabindex="0" data-entity="${esc(f.total)}"${wide ? ' transform="translate(323 0)"' : ''}>
+        <g class="hub" tabindex="0" data-entity="${esc(f.total)}"${narrow ? ' transform="translate(-37 64)"' : wide ? ' transform="translate(323 0)"' : ''}>
           <ellipse cx="277" cy="272" rx="90" ry="46" class="halo"/>
           <ellipse cx="277" cy="280" rx="90" ry="46" fill="none" stroke="url(#ring)" stroke-width="5" opacity=".45"/>
           <ellipse cx="277" cy="266" rx="90" ry="46" fill="#0d1b2e" stroke="url(#ring)" stroke-width="9"/>
@@ -467,7 +491,7 @@ details[open] summary::before{content:'▾ '}
       <div class="kv"><span>ΠΡΟΟΔΟΣ: <b>${progress === null || off ? '—' : this._fmt(progress) + '%'}</b></span>
         <span>ΑΠΟΜΕΝΕΙ: <b class="blue">${off ? '—' : esc(this._val(p.remaining, 1))}</b></span></div>
       <div class="status ${off ? 'idle' : 'live'}" style="--lc:${C.cyan}" tabindex="0" data-entity="${esc(p.status)}"><span class="spin${off ? ' still' : ''}" style="--p:${off || progress === null ? 0 : progress}%"></span>
-        <span><b>${esc(p.short || 'Εκτυπωτής')}: ${esc(off ? 'Εκτός λειτουργίας' : this._text(p.status))}</b><small>${esc(off ? 'Άναψέ τον για ζωντανά στοιχεία' : temps)}</small></span>${this._areaTag({ ...p, entity: p.status })}</div>
+        <span><b><i class="sn">${esc(p.short || 'Εκτυπωτής')}: </i>${esc(off ? 'Εκτός λειτουργίας' : this._text(p.status))}</b><small>${esc(off ? 'Άναψέ τον για ζωντανά στοιχεία' : temps)}</small></span>${this._areaTag({ ...p, entity: p.status })}</div>
     </section>`;
   }
 
@@ -879,7 +903,7 @@ ${air}
 return `<section class="panel hero" style="--g:${glow}"><h2>${esc(p.name || '')}</h2>
 <div class="art" tabindex="0" ${this._popAttr(p) || `data-entity="${esc(p.entity)}"`}>${art}</div>
 <div class="kv"><span${k1[3] ? ` tabindex="0" data-entity="${esc(k1[3])}"` : ''}>${esc(k1[0])}: <b style="color:${k1[2]}">${esc(k1[1])}</b></span><span${k2[3] ? ` tabindex="0" data-entity="${esc(k2[3])}"` : ''}>${esc(k2[0])}: <b style="color:${k2[2]}">${esc(k2[1])}</b></span></div>
-${this._netRow(p)}<div class="status ${act ? 'live' : 'idle'}" style="--lc:${glow || C.cyan}" tabindex="0" data-entity="${esc(p.entity)}">${ring}<span><b>${esc(line)}</b><small>${esc(sub)}</small></span>${this._areaTag(p)}</div>
+${this._netRow(p)}<div class="status ${act ? 'live' : 'idle'}" style="--lc:${glow || C.cyan}" tabindex="0" data-entity="${esc(p.entity)}">${ring}<span><b>${orionLine(line)}</b><small>${esc(sub)}</small></span>${this._areaTag(p)}</div>
 </section>`;
 }
 _power() {
@@ -921,8 +945,14 @@ _power() {
 
 const STYLE = `
 :host{display:block;container-type:inline-size}
+.sn{font-style:normal}
 :host([compact]){--oc-art:104px;--oc-title:13px;--oc-gap:8px;--oc-label:11px;--oc-value:14px;--oc-kv:6px 2px;--oc-pad:7px 10px;--oc-status:12.5px;--oc-area:none}
 :host([phone]){--oc-art:76px;--oc-title:11.5px;--oc-gap:6px;--oc-label:10px;--oc-value:12.5px;--oc-kv:4px 0;--oc-pad:6px 8px;--oc-status:11.5px}
+:host([snug]:not([phone])){--oc-label:9.5px;--oc-value:12.5px}:host([snug]:not([phone])) .kv{gap:4px;letter-spacing:-.01em}
+:host([compact]) .hero h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.03em}
+:host([compact]) .status small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+:host([snug]) .status .sn{display:none}:host([phone]) .status>span:not(.spin){min-width:0}:host([phone]) .status b{white-space:nowrap}:host([phone]) .status small{font-size:10.5px}
+:host([phone]) .hero h2{letter-spacing:0}
 :host([phone]) .kv{flex-direction:column;align-items:flex-start;gap:2px}
 :host([phone]) .status{gap:8px}:host([phone]) .spin{width:26px;height:26px;-webkit-mask:radial-gradient(circle,transparent 9px,#000 10px);mask:radial-gradient(circle,transparent 9px,#000 10px)}
 :host([phone]) .panel{padding:10px}
@@ -1053,6 +1083,10 @@ if (!config || !config.total) throw new Error('orion-flow-card: "total" is requi
 super.setConfig({ flow: config });
 }
 getCardSize() { return 9; }
+_resized(w) {
+const n = w < 620;
+if (n !== !!this._narrow) { this._narrow = n; this._render(); }
+}
 getGridOptions() { return { columns: 12, min_columns: 6 }; }
 _render() {
 if (!this._hass || !this._config) return;
@@ -1103,6 +1137,11 @@ const kind = config.kind || 'printer';
 super.setConfig(kind === 'printer' ? { printer: { ...config, status: config.status || config.entity } } : { device: { ...config, kind } });
 }
 getCardSize() { return 7; }
+_resized(w) {
+const d = orionVar('--orion-density');
+this._setMode(w < 215 || d === 'phone' ? 'phone' : d !== 'normal' && (w < 290 || d === 'compact') ? 'compact' : 'normal');
+this.toggleAttribute('snug', w < 262);
+}
 getGridOptions() { return { columns: 12, min_columns: 6 }; }
 _render() {
 if (!this._hass || !this._config) return;
@@ -1193,15 +1232,16 @@ this._make();
 }
 async _make() {
 const cfg = this._config.card;
+const inline = this._wasInline = this._inline();
 let el;
 try {
 const helpers = window.loadCardHelpers ? await window.loadCardHelpers() : null;
 if (!helpers) return;
-el = helpers.createCardElement(cfg);
+el = helpers.createCardElement(inline ? { ...cfg, features_position: 'inline' } : cfg);
 } catch (e) {
 return;
 }
-if (this._config.card !== cfg) return;
+if (this._config.card !== cfg || inline !== this._wasInline) return;
 el.style.display = 'block';
 el.style.height = '100%';
 if (this._layout !== undefined) el.layout = this._layout;
@@ -1231,8 +1271,15 @@ connectedCallback() {
 if (!this._onFilter) this._onFilter = () => this._filter();
 window.addEventListener('orion-filter', this._onFilter);
 this._filter();
+const box = this.closest('.container');
+if (box) {
+this._ro = new ResizeObserver(() => this._measure());
+this._ro.observe(box);
+this._measure();
+}
 }
 disconnectedCallback() {
+if (this._ro) this._ro.disconnect();
 if (this._onFilter) window.removeEventListener('orion-filter', this._onFilter);
 }
 _filter() {
@@ -1251,26 +1298,50 @@ if (/graph|map|picture|calendar|orion-device|orion-flow/.test(t)) return { colum
 return { columns: 6, rows: 1 };
 }
 getCardSize() { return this._card && this._card.getCardSize ? this._card.getCardSize() : 1; }
+_measure() {
+const box = this.closest('.container');
+if (!box || !box.clientWidth) return;
+const units = getComputedStyle(box).gridTemplateColumns.split(' ').length;
+const g = { w: box.clientWidth, units, mode: orionModeFor(box.clientWidth) };
+const old = this._g;
+this._g = g;
+this._density();
+if (this._config.category && (!old || JSON.stringify(this._fit(old)) !== JSON.stringify(this._fit(g)))) this.dispatchEvent(new Event('card-updated', { bubbles: true, composed: true }));
+}
+/* phone: small tiles get a smaller font; switches show their control beside the name */
+_density() {
+const m = this._g ? this._g.mode : orionMode();
+if (m === this._dm) return;
+this._dm = m;
+const v = (k, val) => (val ? this.style.setProperty(k, val) : this.style.removeProperty(k));
+const small = m === 'phone';
+v('--ha-tile-info-primary-font-size', small ? '12.5px' : m === 'compact' ? '13px' : '');
+v('--ha-tile-info-secondary-font-size', small ? '11px' : '');
+v('--ha-tile-info-primary-letter-spacing', m === 'normal' ? '' : '0');
+if (this._card && this._inline() !== this._wasInline) this._make();
+}
+_inline() {
+const c = this._config.card;
+return !!this._config.category && c.type === 'tile' && !!(c.features || []).length && !c.features_position && (this._g ? this._g.mode : orionMode()) === 'phone';
+}
+/* how many cards fit side by side, as a share of the grid columns the section really has */
+_fit(g) {
+const cat = this._config.category;
+const dev = cat === 'devices';
+const min = parseInt(orionVar(dev ? '--orion-device-min' : '--orion-switch-min'), 10);
+let per;
+if (min > 0) per = Math.floor(g.w / min);
+else if (g.mode === 'phone') per = dev ? 2 : 1;
+else per = Math.floor(g.w / (g.mode === 'normal' ? 320 : 215));
+per = Math.max(1, per);
+while (g.units % per) per--;
+return { columns: g.units / per, ...(dev ? {} : { rows: g.mode === 'phone' ? 1 : 2 }) };
+}
 getGridOptions() {
 const base = this._config.grid || (this._card && this._card.getGridOptions ? this._card.getGridOptions() : this._fallbackGrid());
-const cat = this._config.category;
-if (!cat || String(this._config.card.type) === 'heading') return base;
-const cs = getComputedStyle(document.documentElement);
-const n = (k) => parseInt(cs.getPropertyValue(k), 10);
-const out = { ...base };
-const mode = orionMode();
-const cmp = mode !== 'normal';
-const pick = (k, d) => (n(k) > 0 ? n(k) : cmp ? d : null);
-if (cat === 'devices') {
-const c = mode === 'phone' ? (n('--orion-phone-device-columns') > 0 ? n('--orion-phone-device-columns') : 6) : pick('--orion-device-columns', 9);
-if (c) out.columns = c;
-} else {
-const c = pick('--orion-switch-columns', 6);
-const r = pick('--orion-switch-rows', 1);
-if (c) out.columns = c;
-if (r) out.rows = r;
-}
-return out;
+if (!this._config.category || String(this._config.card.type) === 'heading') return base;
+const w = window.innerWidth;
+return { ...base, ...this._fit(this._g || { w, mode: orionMode(), units: w < 700 ? 12 : w < 1300 ? 24 : 48 }) };
 }
 _paint() {
 if (!this._hass || !this._config) return;
@@ -1294,7 +1365,7 @@ this.style.filter = away ? 'saturate(.4)' : '';
 }
 }
 customElements.define('orion-glow-card', OrionGlowCard);
-const FILTER_STYLE = ':host{display:block}.row{display:flex;flex-wrap:wrap;gap:10px}.rooms{margin-top:10px;padding:10px;border-radius:14px;background:#0f1f33aa;border:1px solid #2e4a66}.chip{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 16px;border-radius:12px;border:1px solid #3c5870;background:linear-gradient(160deg,#18304a,#10202f);color:#cfe0f2;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 0 10px #3fa8e026;transition:box-shadow .2s,border-color .2s}.chip ha-icon{--mdc-icon-size:20px;color:#5fe3e3}.chip:hover{border-color:#5fe3e3aa}.chip.on{border-color:#5fe3e3;color:#fff;background:linear-gradient(160deg,#164a5a,#0f2233);box-shadow:0 0 18px #5fe3e399,0 0 3px #5fe3e3,inset 0 0 14px #5fe3e333}.chip.sm{height:36px;font-size:13px;padding:0 12px}.chip.sm ha-icon{--mdc-icon-size:18px;color:#f5b335}.chip:focus-visible{outline:2px solid #5fe3e3;outline-offset:2px}.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}.top>.row{flex:1 1 auto}.badges{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-left:auto}.badges:empty{display:none}:host{container-type:inline-size}@container (max-width: 1700px){.top>.row{flex-basis:100%}.badges{margin-left:0;justify-content:flex-start;flex-basis:100%}}.sep{width:1px;align-self:stretch;margin:4px 2px;background:#3c5870}.chip.cat ha-icon{color:#f5b335}.chip.cat.on{border-color:#f5b335;box-shadow:0 0 18px #f5b33599,0 0 3px #f5b335,inset 0 0 14px #f5b33333;background:linear-gradient(160deg,#4a3a16,#1f1a10)}';
+const FILTER_STYLE = ':host{display:block}.row{display:flex;flex-wrap:wrap;gap:10px}.rooms{margin-top:10px;padding:10px;border-radius:14px;background:#0f1f33aa;border:1px solid #2e4a66}.chip{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 16px;border-radius:12px;border:1px solid #3c5870;background:linear-gradient(160deg,#18304a,#10202f);color:#cfe0f2;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 0 10px #3fa8e026;transition:box-shadow .2s,border-color .2s}.chip ha-icon{--mdc-icon-size:20px;color:#5fe3e3}.chip:hover{border-color:#5fe3e3aa}.chip.on{border-color:#5fe3e3;color:#fff;background:linear-gradient(160deg,#164a5a,#0f2233);box-shadow:0 0 18px #5fe3e399,0 0 3px #5fe3e3,inset 0 0 14px #5fe3e333}.chip.sm{height:36px;font-size:13px;padding:0 12px}.chip.sm ha-icon{--mdc-icon-size:18px;color:#f5b335}.chip:focus-visible{outline:2px solid #5fe3e3;outline-offset:2px}.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}.top>.row{flex:1 1 auto}.badges{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-left:auto}.badges:empty{display:none}:host{container-type:inline-size}@container (max-width: 1700px){.top>.row{flex-basis:100%}.badges{margin-left:0;justify-content:flex-start;flex-basis:100%}}.sep{width:1px;align-self:stretch;margin:4px 2px;background:#3c5870}.chip.cat ha-icon{color:#f5b335}@container (max-width: 940px){.row{gap:7px}.chip{padding:0 10px;font-size:13px;gap:6px}}@container (max-width: 750px){.top>.row .chip:not(.cat) ha-icon{display:none}}@container (max-width: 560px){.top{gap:8px}.row{gap:6px}.top>.row .chip{flex:1 1 auto;justify-content:center;height:38px;padding:0 8px;font-size:12.5px;gap:6px}.top>.row .chip:not(.cat) ha-icon{display:none}.sep{flex:0 0 100%;height:0;margin:0}.badges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.rooms{margin-top:8px;padding:8px}}.chip.cat.on{border-color:#f5b335;box-shadow:0 0 18px #f5b33599,0 0 3px #f5b335,inset 0 0 14px #f5b33333;background:linear-gradient(160deg,#4a3a16,#1f1a10)}';
 class OrionFilterCard extends HTMLElement {
 constructor() {
 super();
@@ -1423,11 +1494,13 @@ col = col || C.cyan;
 label = c.show_name && c.name ? `${c.name}: ${txt}` : c.name && c.show_state === false ? c.name : txt;
 }
 this.shadowRoot.innerHTML = `<style>
-:host{display:inline-flex;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.b{--c:${col};display:inline-flex;align-items:center;gap:8px;height:36px;box-sizing:border-box;padding:0 16px 0 10px;border-radius:18px;background:#1b2639;border:1px solid #33465f;color:#8ea3bd;font:600 13px/1 var(--ha-font-family-body,Roboto,sans-serif);white-space:nowrap;transition:box-shadow .3s,border-color .3s,opacity .3s}
+:host{display:inline-flex;min-width:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.b>span{overflow:hidden;text-overflow:ellipsis;line-height:1.5}
+@media (max-width:599px){.b{width:100%;justify-content:center;padding:0 10px 0 8px!important;gap:6px!important;font-size:12px!important}}
+.b{max-width:100%;--c:${col};display:inline-flex;align-items:center;gap:8px;height:36px;box-sizing:border-box;padding:0 16px 0 10px;border-radius:18px;background:#1b2639;border:1px solid #33465f;color:#8ea3bd;font:600 13px/1 var(--ha-font-family-body,Roboto,sans-serif);white-space:nowrap;transition:box-shadow .3s,border-color .3s,opacity .3s}
 .b.on{color:#fff;border-color:var(--c);background:linear-gradient(180deg,color-mix(in srgb,var(--c) 22%,#1b2639),#1b2639);box-shadow:0 0 14px color-mix(in srgb,var(--c) 60%,transparent),0 0 3px var(--c),inset 0 0 10px color-mix(in srgb,var(--c) 25%,transparent)}
 .b.off{opacity:.55}
-.b ha-icon{filter:none}
+.b ha-icon{filter:none;flex:none}
 .b.on ha-icon{filter:drop-shadow(0 0 4px var(--c))}
 </style><span class="b ${on ? 'on' : 'off'}" title="${esc(on ? label : `${label} · εκτός`)}">${icon(ic, on ? col : '#5d7896', 20)}<span>${esc(label)}</span></span>`;
 }

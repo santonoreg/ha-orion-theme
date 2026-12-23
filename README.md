@@ -90,9 +90,17 @@ In the wide layout each node can take `art:` (tower, lamp, dehumidifier, printer
 
 **3D printer picture.** While it prints, the printer panel shows the `camera` if it answers; otherwise the job's preview (`image`), which fills from the bottom up with the progress and a glowing line at the printing height; with neither, the drawn printer animates (moving head, part rising with the progress). `tray` (the active AMS tray sensor) colours the fill with the filament colour. Without a camera the preview sits inside the drawn printer. `popup_cards` adds any cards (for example the Bambu Lab print status, AMS and print control cards) at the top of the printer's popup, above the device's entities, which fold under one toggle.
 
-### Tablets: compact layout
+### Tablets and phones: one dashboard, every size
 
-The cards switch to a compact layout by themselves on a touch screen of tablet width (600–1400 px): device cards take 9 grid units instead of 12, light / plug tiles take 6 units and one row, and the device cards get smaller pictures and type. On a phone (below 600 px) the cards take a phone layout: device cards and light / plug tiles two per row (6 units), one-row tiles, smaller pictures and the card values stacked. A theme variable `orion-density` overrides the detection: `phone`, `compact` or `normal`; `orion-phone-device-columns` sets the phone width of device cards.
+The cards measure the room the page really has (rotation and the sidebar included) and lay themselves out for it, so one dashboard serves every device:
+
+| Page width | Devices | Lights / plugs | Energy flow |
+|---|---|---|---|
+| phone, under 560 px | 2 per row, values stacked | full-width row, control beside the name | portrait drawing |
+| tablet, under 1250 px | as many 215 px cards as fit (3–4) | the same columns, control under the name | wide |
+| desktop | as many 320 px cards as fit | the same | wide |
+
+Theme variables: `orion-device-min` and `orion-switch-min` set the smallest card width in px, and `orion-density` (`phone`, `compact`, `normal`) forces a layout.
 
 ### Orion Compact (tablets)
 
@@ -100,8 +108,7 @@ The cards switch to a compact layout by themselves on a touch screen of tablet w
 
 | Variable | Effect |
 |---|---|
-| `orion-device-columns` | grid width of device cards (`category: devices`) |
-| `orion-switch-columns`, `orion-switch-rows` | grid size of light / plug tiles |
+| `orion-device-min`, `orion-switch-min` | smallest width of device cards and of light / plug tiles, in px |
 | `orion-art-height`, `orion-title-size`, `orion-value-size`, `orion-label-size`, `orion-gap`, `orion-kv-margin`, `orion-status-pad`, `orion-status-size` | sizes inside device cards |
 | `orion-area-display` | `none` hides the room name in the status box |
 
